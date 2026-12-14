@@ -336,7 +336,7 @@ function parseSelection(message: string): Record<string, string> | null {
   const t = s.toLowerCase();
   if (/\b(draft|write)\b.*\b(letter|claim|request|email)\b/.test(t) || t === "yes" || t === "yes please") return { action: "draft_letter" };
   if (/\b(file|send)\b.*\b(it|claim|airline|letter|now)\b/.test(t)) return { action: "file_claim" };
-  if (/\b(got paid|i was paid|money arrived|mark (as )?paid)\b/.test(t)) return { action: "mark_paid" };
+  if (/\b(got paid|(was|been|they|airline|client|merchant|it|has|have) paid|paid (me|us|out|in full)|money (arrived|came)|refund(ed)? (arrived|received|came)|received (the |my )?(money|payment|refund|compensation)|mark (as )?paid)\b/.test(t)) return { action: "mark_paid" };
   if (/\b(new claim|start over|another claim|check another)\b/.test(t)) return { action: "new_claim" };
   return null;
 }
