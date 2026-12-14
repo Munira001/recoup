@@ -452,6 +452,13 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
     const c = card(state, state.card.type, "paid", { ...state.card, title: `Recovered $${state.card.amountUsd?.toLocaleString("en-US") ?? ""}`.trim() });
     return { reply: "Congrats, money recovered! Share your win so friends can get theirs back too.", card: c, state, suggestions: ["Start a new claim"] };
   }
+  if ((state.card?.status === "filed" || state.card?.status === "paid") && !sel && !classify(text)) {
+    if (emailInText) state.fields.email = emailInText.toLowerCase();
+    const reply = state.card.status === "paid"
+      ? "This claim is closed and paid. Want to check another one?"
+      : `This claim is filed${state.fields.email ? `, and updates go to ${state.fields.email}` : ""}. Tell me when you get paid, or start a new claim.`;
+    return { reply, card: state.card, state, suggestions: state.card.status === "filed" ? ["I got paid", "Start a new claim"] : ["Start a new claim"] };
+  }
 
   const history = req.history ?? [];
   const detected = classify(text);
