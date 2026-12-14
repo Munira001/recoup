@@ -17,7 +17,7 @@ export const RECOVER_LINKS: [string, string, LucideIcon, string][] = [
 ];
 
 const HOW_LINKS: [string, string, string][] = [
-  ["How it works", "From one sentence to money back", "/#introducing"],
+  ["How it works", "One-minute video walkthrough", "/#how-it-works"],
   ["Questions", "Fees, timing, what we need from you", "/#faq"],
 ];
 

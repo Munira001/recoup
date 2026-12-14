@@ -202,7 +202,7 @@ export function Screen({ s, phase, chrome = true }: { s: Scene; phase: Phase; ch
       {chrome && <ScreenChrome />}
 
       <div className="absolute inset-x-0 top-[50px] z-20 flex items-center justify-between px-5 py-2">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-mint/30 text-[12px] font-semibold text-emerald">SK</span>
+        <img src="/demo/avatar.webp" alt="Profile" draggable={false} className="h-8 w-8 rounded-full object-cover ring-1 ring-black/[0.06]" />
         <div className="flex gap-3.5 text-black/70">
           <Bookmark size={17} strokeWidth={1.7} />
           <CalendarDays size={17} strokeWidth={1.7} />

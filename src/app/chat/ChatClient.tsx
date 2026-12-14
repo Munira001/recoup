@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AccountLink from "@/components/AccountLink";
+import BrandLogo, { logoFor } from "@/components/BrandLogo";
 import ClaimCardView from "@/components/ClaimCardView";
 import { Logo, Mark } from "@/components/Nav";
 import { saveClaim } from "@/components/claimsStore";
@@ -21,6 +22,7 @@ const STARTERS = [
   "My Ryanair flight FR1234 from Dublin to Barcelona on Nov 3 was 4 hours late",
   "A client owes me $2,400 for an invoice that's 30 days overdue",
   "Adobe charged me $59.99 after I cancelled",
+  "Cancel my Netflix subscription and refund the last charge",
 ];
 
 export default function ChatClient() {
@@ -129,7 +131,8 @@ export default function ChatClient() {
           {suggestions.length > 0 && !busy && (
             <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
               {suggestions.map((s) => (
-                <button key={s} onClick={() => send(s)} className="shrink-0 rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-black/70 shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_4px_12px_-6px_rgba(0,0,0,0.15)] hover:text-emerald">
+                <button key={s} onClick={() => send(s)} className="flex shrink-0 items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-black/70 shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_4px_12px_-6px_rgba(0,0,0,0.15)] hover:text-emerald">
+                  {logoFor(s) && <BrandLogo name={s} className="h-4 w-4" />}
                   {s}
                 </button>
               ))}

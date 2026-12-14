@@ -39,6 +39,37 @@ export default function Home() {
           </div>
         </section>
 
+        <section id="how-it-works" className="mx-auto max-w-[880px] scroll-mt-20 px-6 pt-16">
+          <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">See how it works</h2>
+          <p className="mx-auto mt-2 max-w-[520px] text-center text-[15px] text-black/50">
+            One minute, real app: a delayed flight, an unpaid invoice and a subscription refund, each from one sentence to a claim.
+          </p>
+          <div className="mt-6 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.25)]">
+            <video
+              src="/demo/how-it-works.mp4"
+              poster="/demo/how-it-works-poster.webp"
+              controls
+              playsInline
+              preload="metadata"
+              className="block aspect-[8/5] w-full bg-white"
+            />
+          </div>
+          <ol className="mt-6 grid gap-3 text-[14px] leading-snug text-black/70 sm:grid-cols-2 md:grid-cols-4">
+            {[
+              ["Tell it", "Describe what happened in your own words."],
+              ["It checks", "Live flight data, your invoice or the merchant's policy, plus the law that applies."],
+              ["It writes", "A claim letter citing the exact law, ready to send."],
+              ["It follows up", "Reminders, then the regulator, chargeback or court step until you're paid."],
+            ].map(([t, d], i) => (
+              <li key={t} className="rounded-xl border border-black/[0.06] bg-white p-4">
+                <span className="text-[12px] font-semibold text-emerald">{i + 1}</span>
+                <p className="mt-1 font-medium text-ink">{t}</p>
+                <p className="mt-1 text-black/55">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         <article id="introducing" className="mx-auto max-w-[560px] scroll-mt-20 px-6 pt-10 pb-24 text-[16px] leading-[1.65] text-black/80">
           <StatsStrip />
           <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Introducing Recoup</h2>
@@ -51,7 +82,7 @@ export default function Home() {
             draft the claim and follow up until you&apos;re paid. Instead of a wall of text, you get a visual card you can act on.
           </p>
 
-          <Section n={1} title="Delayed and cancelled flights" icon={Plane} example={["Ryanair", "FR1234 · Dublin to Barcelona · 4h 12m late", "$270"]}>
+          <Section n={1} title="Delayed and cancelled flights" icon={Plane} example={["Ryanair", "FR1234 · Dublin to Barcelona · 4h 12m late", "$270"]} brands={["Air Canada", "Lufthansa", "Turkish Airlines", "Qatar Airways", "American Airlines", "Emirates", "Singapore Airlines", "United Airlines", "Ethiopian Airlines", "Southwest"]}>
             Recoup finds the passenger law that covers your flight, wherever you flew. EU261 and UK261 pay $270 to $650 per passenger for 3+ hour delays
             out of Europe and the UK, Canada pays up to CA$1,000, the US and India require refunds, and the Montreal Convention makes airlines repay your
             delay costs on international flights in 140+ countries. Recoup pulls the flight record, applies the right rule and drafts the claim.
@@ -60,7 +91,7 @@ export default function Home() {
             For freelancers and small businesses. Recoup adds the statutory interest and fixed late fees the law already gives you, then runs a five-step
             reminder plan that ends with a formal letter before action. Clients pay faster when the numbers are exact.
           </Section>
-          <Section n={3} title="Subscription refunds" icon={Repeat} example={["Adobe", "Creative Cloud · charged after cancelling", "$59.99"]}>
+          <Section n={3} title="Subscription refunds" icon={Repeat} example={["Adobe", "Creative Cloud · charged after cancelling", "$59.99"]} brands={["Netflix", "Spotify", "Apple", "YouTube", "ChatGPT", "Microsoft", "Google Play", "Dropbox", "Duolingo", "LinkedIn"]}>
             Charged after you cancelled, or want out? Recoup knows the refund and cancellation rules for Netflix, Spotify, Amazon Prime, ChatGPT, Adobe,
             Apple, Hulu, Uber One, gyms and more, and writes a request for any other company too.
           </Section>
@@ -129,7 +160,7 @@ export default function Home() {
   );
 }
 
-function Section({ n, title, icon: Icon, example, children }: { n: number; title: string; icon: typeof Plane; example: [string, string, string]; children: React.ReactNode }) {
+function Section({ n, title, icon: Icon, example, brands, children }: { n: number; title: string; icon: typeof Plane; example: [string, string, string]; brands?: string[]; children: React.ReactNode }) {
   const [who, what, amount] = example;
   return (
     <section className="mt-12">
@@ -139,7 +170,7 @@ function Section({ n, title, icon: Icon, example, children }: { n: number; title
       </h3>
       <p className="mt-3">{children}</p>
       <div className="mt-5 flex items-center gap-3 rounded-2xl border border-black/[0.07] bg-white p-3 pr-4">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f4f4f1]">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-black/[0.06] bg-white">
           <BrandLogo name={who} className="h-[52%] w-[52%]" />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
@@ -151,6 +182,16 @@ function Section({ n, title, icon: Icon, example, children }: { n: number; title
           <span className="block text-[11px] text-black/40">owed</span>
         </span>
       </div>
+      {brands && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {brands.map((b) => (
+            <span key={b} title={b} className="grid h-9 w-9 place-items-center rounded-lg border border-black/[0.06] bg-white">
+              <BrandLogo name={b} className="h-[62%] w-[62%]" />
+            </span>
+          ))}
+          <span className="ml-1 text-[12px] text-black/40">and any other {n === 1 ? "airline" : "company"}</span>
+        </div>
+      )}
       <Link href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription"][n])}`} className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-emerald hover:underline">
         Try it <ArrowRight size={14} />
       </Link>
