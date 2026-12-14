@@ -432,11 +432,14 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
   }
   const emailInText = text.match(EMAIL_RE)?.[0];
   if (state.card?.status === "drafted" && (sel?.action === "file_claim" || (state.fields.pending === "file" && emailInText))) {
-    if (emailInText) state.fields.email = emailInText.toLowerCase();
+    if (emailInText) {
+      state.fields.email = emailInText.toLowerCase();
+      state.fields.consentAt = new Date().toISOString();
+    }
     if (emailConfigured() && !state.fields.email) {
       state.fields.pending = "file";
       return {
-        reply: "What's your email? I'll send the claim there and track replies for you.",
+        reply: "What's your email? By sending it, you authorize Recoup to send this claim on your behalf, with you in copy. I'll track replies and deadlines for you.",
         card: state.card,
         state,
         suggestions: [],

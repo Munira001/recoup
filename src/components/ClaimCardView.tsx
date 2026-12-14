@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   Bell, Building2, CalendarDays, Check, Clock, Copy, Database, FileText, Gauge, Banknote, MapPin, MessageSquare,
   PenLine, Percent, Plane, Receipt, Repeat, Ruler, Scale, Search, Send, Store, User, Wallet, type LucideIcon,
@@ -194,6 +195,13 @@ export default function ClaimCardView({
               </button>
             ))}
           </div>
+        )}
+        {onAction && card.status === "drafted" && (
+          <p className="mt-3 text-[11.5px] leading-snug text-black/45">
+            Filing authorizes Recoup to send this claim on your behalf, with you in copy.{" "}
+            <Link href="/terms" className="underline underline-offset-2">Terms</Link> ·{" "}
+            <Link href="/privacy" className="underline underline-offset-2">Privacy</Link>
+          </p>
         )}
       </div>
     </div>

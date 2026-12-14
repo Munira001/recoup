@@ -28,4 +28,6 @@ export const MENU_LINKS: [string, string][] = [
   ["Pricing", "/#pricing"],
   ["Questions", "/#faq"],
   ["Open in ASI:One", ASI_ONE_URL],
+  ["Terms", "/terms"],
+  ["Privacy", "/privacy"],
 ];
