@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { runEngine, type EngineRequest } from "@/lib/engine";
+
+export const runtime = "nodejs";
+export const maxDuration = 30;
+
+export async function POST(req: Request) {
+  let body: EngineRequest;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  if (typeof body?.message !== "string" || !body.message.trim()) {
+    return NextResponse.json({ error: "message is required" }, { status: 400 });
+  }
+  if (body.message.length > 4000) {
+    return NextResponse.json({ error: "message too long" }, { status: 413 });
+  }
+  const res = await runEngine(body);
+  return NextResponse.json(res);
+}

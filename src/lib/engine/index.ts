@@ -1,0 +1,431 @@
+import { AIRPORTS, findAirport } from "./airports";
+import { assessFlight } from "./eu261";
+import { lookupFlight } from "./flightData";
+import { assessInvoice } from "./invoice";
+import { flightLetter, invoiceLetter, subscriptionLetter } from "./letters";
+import { complete, llmEnabled, parseJsonLoose } from "./llm";
+import { parseDate, parseDaysOverdue, parseDelayMinutes, parseFlightNumber, parseMoney, parseRoute } from "./parse";
+import { MERCHANTS, findMerchant } from "./subscriptions";
+import {
+  formatMoney,
+  newClaimId,
+  toUsd,
+  type ClaimAction,
+  type ClaimCard,
+  type ClaimStatus,
+  type ClaimType,
+  type EngineRequest,
+  type EngineResponse,
+  type EngineState,
+} from "./types";
+
+export * from "./types";
+
+const STEP_LABELS = ["Check", "Draft", "File", "Follow up", "Paid"];
+const STEP_INDEX: Record<ClaimStatus, number> = {
+  needs_info: 0, not_eligible: 0, eligible: 1, drafted: 2, filed: 3, paid: 5,
+};
+
+function steps(status: ClaimStatus) {
+  const n = STEP_INDEX[status];
+  return STEP_LABELS.map((label, i) => ({ label, done: i < n }));
+}
+
+const START_SUGGESTIONS = [
+  "My Ryanair flight FR1234 from Dublin to Barcelona on Nov 3 was 4 hours late",
+  "A client owes me $2,400 for an invoice that's 30 days overdue",
+  "Adobe charged me $59.99 after I cancelled",
+];
+
+const FLIGHT_RE = /\b(flight|flew|airline|airport|boarding|landed|ryanair|easyjet|lufthansa|british airways|klm|air france|wizz|vueling|iberia|emirates|united|delta)\b/i;
+const INVOICE_RE = /\b(invoice|client|owes me|owe me|unpaid|freelanc|contractor|net ?30|net ?60|hasn't paid|hasnt paid|not paid me|payment terms)\b/i;
+const SUB_RE = /\b(subscription|subscribed|renew|renewal|charged|charge|refund|membership|cancel(?:led)? my|trial)\b/i;
+
+function classify(text: string): ClaimType | undefined {
+  const flightNo = parseFlightNumber(text);
+  if (FLIGHT_RE.test(text)) return "flight";
+  if (flightNo && (parseRoute(text).from || parseDelayMinutes(text) || /cancel/i.test(text))) return "flight";
+  if (findMerchant(text)) return "subscription";
+  if (/\b(delayed|delay)\b/i.test(text) && !INVOICE_RE.test(text)) return "flight";
+  if (INVOICE_RE.test(text)) return "invoice";
+  if (findMerchant(text) || SUB_RE.test(text)) return "subscription";
+  return undefined;
+}
+
+interface LlmExtraction {
+  type?: ClaimType | "other" | null;
+  flightNumber?: string | null;
+  date?: string | null;
+  from?: string | null;
+  to?: string | null;
+  delayHours?: number | null;
+  cancelled?: boolean | null;
+  extraordinary?: boolean | null;
+  client?: string | null;
+  amount?: number | null;
+  currency?: string | null;
+  dueDate?: string | null;
+  daysOverdue?: number | null;
+  invoiceNumber?: string | null;
+  merchant?: string | null;
+  reason?: string | null;
+  name?: string | null;
+}
+
+async function llmExtract(text: string, history: { role: "user" | "assistant"; content: string }[]): Promise<LlmExtraction | null> {
+  if (!llmEnabled()) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const system = `You extract structured facts for Recoup, an agent that recovers money people are owed. Today is ${today}.
+Return ONLY a JSON object with any of these keys you can fill from the latest user message (use null when unknown):
+type ("flight" | "invoice" | "subscription" | "other"), flightNumber (e.g. "FR1234"), date (YYYY-MM-DD flight date), from (IATA code), to (IATA code), delayHours (arrival delay, number), cancelled (bool), extraordinary (bool, true only if user says weather/ATC strike/security caused it),
+client, amount (number), currency ("USD"|"EUR"|"GBP"), dueDate (YYYY-MM-DD), daysOverdue (number), invoiceNumber, merchant (company name), reason (short reason for refund), name (user's full name if given).
+Merchants Recoup knows: ${MERCHANTS.map((m) => m.name).join(", ")}.`;
+  const out = await complete(system, [...history.slice(-6), { role: "user", content: text }], { maxTokens: 300 });
+  return parseJsonLoose<LlmExtraction>(out);
+}
+
+function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null) {
+  const f = state.fields;
+  const set = (k: string, v: unknown) => {
+    if (v === undefined || v === null || v === "") return;
+    f[k] = String(v);
+  };
+  const type = state.type;
+  if (type === "flight") {
+    set("flightNumber", parseFlightNumber(text) ?? llm?.flightNumber?.replace(/\s+/g, "").toUpperCase());
+    set("date", parseDate(text) ?? llm?.date);
+    const route = parseRoute(text);
+    set("from", route.from ?? findAirport(llm?.from ?? undefined)?.iata);
+    set("to", route.to ?? findAirport(llm?.to ?? undefined)?.iata);
+    const delay = parseDelayMinutes(text) ?? (llm?.delayHours != null ? Math.round(llm.delayHours * 60) : undefined);
+    set("delayMinutes", delay);
+    if (/cancel/i.test(text) || llm?.cancelled) f.cancelled = "true";
+    if (/\b(weather|storm|snow|fog|atc|air traffic|strike by air traffic|security alert)\b/i.test(text) || llm?.extraordinary) f.extraordinary = "true";
+    if (/\b(no|not|wasn'?t|nothing)\b.*\b(weather|strike)\b/i.test(text)) delete f.extraordinary;
+  } else if (type === "invoice") {
+    const money = parseMoney(text);
+    set("amount", money?.amount ?? llm?.amount);
+    set("currency", money?.currency ?? llm?.currency);
+    const overdue = parseDaysOverdue(text) ?? llm?.daysOverdue;
+    if (overdue != null) {
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() - overdue);
+      set("dueDate", d.toISOString().slice(0, 10));
+    } else {
+      set("dueDate", llm?.dueDate ?? (/\bdue\b/i.test(text) ? parseDate(text) : undefined));
+    }
+    const client = text.match(/(?:client|customer|company)\s+(?:called\s+|named\s+)?([A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*)*)/)?.[1]
+      ?? text.match(/^([A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*)*)\s+(?:owes|hasn't|hasnt|has not|won't)/)?.[1];
+    set("client", client ?? llm?.client);
+    set("invoiceNumber", text.match(/\binv(?:oice)?\s*(?:#|no\.?|number)?\s*([A-Z]*\d[A-Z0-9-]*)\b/i)?.[1] ?? llm?.invoiceNumber);
+    if (/\b(uk|london|england|scotland|wales|britain)\b/i.test(text)) f.jurisdiction = "UK";
+    else if (/\b(eu|europe|germany|france|spain|ireland|netherlands|italy)\b/i.test(text)) f.jurisdiction = "EU";
+  } else if (type === "subscription") {
+    const m = findMerchant(text) ?? (llm?.merchant ? findMerchant(llm.merchant) : undefined);
+    if (m) f.merchant = m.id;
+    const money = parseMoney(text);
+    set("amount", money?.amount ?? llm?.amount);
+    set("currency", money?.currency ?? llm?.currency);
+    set("chargeDate", parseDate(text));
+    if (/after (i )?cancel/i.test(text)) f.reason = "I was charged after cancelling my subscription";
+    else if (/(didn'?t|did not|never) (use|watch|open|log)/i.test(text)) f.reason = "I have not used the service since this charge";
+    else if (/(forgot|auto.?renew|renewed without|didn'?t know|unexpected)/i.test(text)) f.reason = "the subscription auto-renewed without a clear reminder and I have not used it since";
+    else if (/(twice|double|duplicate)/i.test(text)) f.reason = "I was charged twice for the same period";
+    else set("reason", llm?.reason);
+  }
+  set("name", text.match(/\bmy name is ([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)/)?.[1] ?? llm?.name);
+}
+
+function card(
+  state: EngineState,
+  type: ClaimType,
+  status: ClaimStatus,
+  data: Partial<ClaimCard>,
+): ClaimCard {
+  const claimId = state.claimId ?? newClaimId(type);
+  state.claimId = claimId;
+  const actions: ClaimAction[] = [];
+  const sel = (action: string) => ({ action, claim_id: claimId });
+  if (status === "eligible") actions.push({ label: "Draft my claim letter", primary: true, selection: sel("draft_letter") });
+  if (status === "drafted") actions.push({ label: type === "flight" ? "File with the airline" : "Send it", primary: true, selection: sel("file_claim") });
+  if (status === "filed") actions.push({ label: "I got paid", primary: true, selection: sel("mark_paid") });
+  actions.push({ label: "Start a new claim", selection: sel("new_claim") });
+  const c: ClaimCard = {
+    title: "", subtitle: "", amountUsd: null, amountLocal: null, legalBasis: null, deadline: null,
+    evidence: [], letter: null, recipient: null,
+    ...data,
+    claimId, type, status, steps: steps(status), actions,
+  };
+  state.card = c;
+  return c;
+}
+
+async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "state">> {
+  const f = state.fields;
+  if (!f.flightNumber || !f.date) {
+    const need = [!f.flightNumber && "the flight number (e.g. FR1234)", !f.date && "the date you flew"].filter(Boolean).join(" and ");
+    return { reply: `Let's check your flight. What's ${need}?`, card: null, suggestions: ["FR1234 on 2026-11-03", "BA117 yesterday"] };
+  }
+
+  let source = "your description";
+  if (!f.lookedUp) {
+    f.lookedUp = "true";
+    const rec = await lookupFlight(f.flightNumber, f.date);
+    if (rec) {
+      source = "live flight data";
+      f.verified = "true";
+      if (rec.from) { f.from = rec.from.iata; AIRPORTS[rec.from.iata] ??= rec.from; }
+      if (rec.to) { f.to = rec.to.iata; AIRPORTS[rec.to.iata] ??= rec.to; }
+      if (rec.airline) f.airline = rec.airline;
+      if (rec.cancelled) f.cancelled = "true";
+      if (rec.arrivalDelayMinutes != null) f.delayMinutes = String(Math.max(0, rec.arrivalDelayMinutes));
+      if (rec.distanceKm) f.distanceKm = String(rec.distanceKm);
+    }
+  } else if (f.verified) {
+    source = "live flight data";
+  }
+
+  const from = findAirport(f.from);
+  const to = findAirport(f.to);
+  if (!from || !to) {
+    return {
+      reply: `Where did flight ${f.flightNumber} fly from and to? Airport codes work best (e.g. DUB to BCN).`,
+      card: null,
+      suggestions: ["DUB to BCN", "LHR to JFK"],
+    };
+  }
+  f.fromCity = from.city;
+  f.toCity = to.city;
+  if (!f.delayMinutes && f.cancelled !== "true") {
+    return {
+      reply: `How late did ${f.flightNumber} arrive in ${to.city}? Or was it cancelled?`,
+      card: null,
+      suggestions: ["About 4 hours late", "It was cancelled", "2 hours late"],
+    };
+  }
+
+  const a = assessFlight({
+    flightNumber: f.flightNumber,
+    date: f.date,
+    from,
+    to,
+    arrivalDelayMinutes: f.delayMinutes ? Number(f.delayMinutes) : null,
+    cancelled: f.cancelled === "true",
+    extraordinary: f.extraordinary === "true",
+    distanceOverrideKm: f.distanceKm ? Number(f.distanceKm) : null,
+  });
+
+  const evidence = [
+    { label: "Flight", value: `${f.flightNumber}${f.airline ? ` · ${f.airline}` : ""}` },
+    { label: "Route", value: `${from.city} (${from.iata}) → ${to.city} (${to.iata})` },
+    { label: "Date", value: f.date },
+    { label: f.cancelled === "true" ? "Status" : "Arrival delay", value: f.cancelled === "true" ? "Cancelled" : `${(Number(f.delayMinutes) / 60).toFixed(1)} hours` },
+    { label: "Distance", value: `${a.distanceKm?.toLocaleString("en-US")} km` },
+    { label: "Source", value: source === "live flight data" ? "Verified with live flight data" : "Reported by you" },
+  ];
+
+  if (!a.eligible) {
+    const c = card(state, "flight", "not_eligible", {
+      title: "Not eligible for compensation",
+      subtitle: a.reason,
+      legalBasis: a.regime,
+      evidence,
+    });
+    return { reply: a.reason, card: c, suggestions: START_SUGGESTIONS.slice(1) };
+  }
+
+  const local = formatMoney(a.amount!, a.currency!);
+  const c = card(state, "flight", "eligible", {
+    title: `You're owed $${a.amountUsd!.toLocaleString("en-US")}`,
+    subtitle: `${local} under ${a.regime}, per passenger`,
+    amountUsd: a.amountUsd,
+    amountLocal: local,
+    legalBasis: a.regime === "UK261" ? "UK261 (retained Reg. 261/2004)" : "EU261 (Reg. 261/2004), Art. 7",
+    deadline: a.deadline,
+    evidence,
+    recipient: `${f.airline ?? "Airline"} customer relations`,
+  });
+  f.amount = String(a.amount);
+  f.currency = a.currency!;
+  return {
+    reply: `Good news: ${f.flightNumber} qualifies. You're owed about $${a.amountUsd} (${local} under ${a.regime}). You have until ${a.deadline} to claim. Want me to draft the claim letter?`,
+    card: c,
+    suggestions: ["Draft my claim letter"],
+  };
+}
+
+function handleInvoice(state: EngineState): Omit<EngineResponse, "state"> {
+  const f = state.fields;
+  if (!f.amount) {
+    return { reply: "How much are you owed, and who's the client?", card: null, suggestions: ["$2,400 from Acme Studio", "£1,800 from Northwind Ltd"] };
+  }
+  if (!f.dueDate) {
+    return { reply: "When was the invoice due? (e.g. \"30 days overdue\" or \"due Oct 15\")", card: null, suggestions: ["30 days overdue", "Due on Oct 15"] };
+  }
+  const currency = f.currency || "USD";
+  const jurisdiction = (f.jurisdiction as "UK" | "EU" | "US") || (currency === "GBP" ? "UK" : currency === "EUR" ? "EU" : "US");
+  const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
+  const extra = a.total - a.principal;
+  const c = card(state, "invoice", "eligible", {
+    title: `Recover $${a.totalUsd.toLocaleString("en-US")}`,
+    subtitle: `${f.client ? `${f.client} · ` : ""}${a.daysOverdue} days overdue${extra > 0 ? ` · includes ${formatMoney(Math.round(extra * 100) / 100, currency)} in late fees and interest` : ""}`,
+    amountUsd: a.totalUsd,
+    amountLocal: formatMoney(a.total, currency),
+    legalBasis: a.legalBasis,
+    deadline: a.schedule[a.schedule.length - 1].date,
+    evidence: [
+      { label: "Client", value: f.client || "Not given yet" },
+      { label: "Invoice", value: `${f.invoiceNumber ? `#${f.invoiceNumber} · ` : ""}${formatMoney(a.principal, currency)}` },
+      { label: "Due date", value: f.dueDate },
+      ...a.schedule.map((s) => ({ label: s.date, value: s.action })),
+    ],
+    recipient: f.client || "Client",
+  });
+  return {
+    reply: `${f.client ?? "Your client"} owes you ${formatMoney(a.principal, currency)}${extra > 0 ? `, and with statutory interest and fees it's now ${formatMoney(a.total, currency)}` : ""}. I've set up a 5-step reminder plan that escalates to a formal demand. Want me to draft the first letter?`,
+    card: c,
+    suggestions: ["Draft my claim letter"],
+  };
+}
+
+function handleSubscription(state: EngineState): Omit<EngineResponse, "state"> {
+  const f = state.fields;
+  const m = MERCHANTS.find((x) => x.id === f.merchant);
+  if (!m) {
+    return {
+      reply: "Which company charged you? I have refund playbooks for Amazon Prime, Adobe, Apple, Google Play, Netflix, Spotify, Disney+, Microsoft, Audible and gyms.",
+      card: null,
+      suggestions: ["Adobe", "Amazon Prime", "Spotify", "My gym"],
+    };
+  }
+  const amountUsd = f.amount ? toUsd(Number(f.amount), f.currency || "USD") : null;
+  const odds = { high: "High", medium: "Medium", low: "Low" }[m.odds];
+  const c = card(state, "subscription", "eligible", {
+    title: amountUsd ? `Get $${amountUsd.toLocaleString("en-US")} back from ${m.name}` : `Refund from ${m.name}`,
+    subtitle: `Chance of success: ${odds}`,
+    amountUsd,
+    amountLocal: f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : null,
+    legalBasis: m.policy,
+    evidence: [
+      { label: "Merchant", value: m.name },
+      { label: "Where to send", value: m.channel },
+      { label: "Strategy", value: m.tip },
+    ],
+    recipient: m.name,
+  });
+  return {
+    reply: `${m.policy} Your chance of success is ${odds.toLowerCase()}. Want me to draft the refund request?`,
+    card: c,
+    suggestions: ["Draft my claim letter"],
+  };
+}
+
+function parseSelection(message: string): Record<string, string> | null {
+  const s = message.trim();
+  if (s.startsWith("{") && s.endsWith("}")) {
+    try {
+      const d = JSON.parse(s);
+      if (d && typeof d === "object" && typeof d.action === "string") return d;
+    } catch {}
+  }
+  const t = s.toLowerCase();
+  if (/\b(draft|write)\b.*\b(letter|claim|request|email)\b/.test(t) || t === "yes" || t === "yes please") return { action: "draft_letter" };
+  if (/\b(file|send)\b.*\b(it|claim|airline|letter|now)\b/.test(t)) return { action: "file_claim" };
+  if (/\b(got paid|i was paid|money arrived|mark (as )?paid)\b/.test(t)) return { action: "mark_paid" };
+  if (/\b(new claim|start over|another claim|check another)\b/.test(t)) return { action: "new_claim" };
+  return null;
+}
+
+function draft(state: EngineState): Omit<EngineResponse, "state"> | null {
+  const c = state.card;
+  if (!c || c.status !== "eligible") return null;
+  const f = state.fields;
+  let letter = "";
+  if (c.type === "flight") {
+    const from = findAirport(f.from)!;
+    const to = findAirport(f.to)!;
+    const a = assessFlight({
+      flightNumber: f.flightNumber, date: f.date, from, to,
+      arrivalDelayMinutes: f.delayMinutes ? Number(f.delayMinutes) : null,
+      cancelled: f.cancelled === "true",
+      distanceOverrideKm: f.distanceKm ? Number(f.distanceKm) : null,
+    });
+    letter = flightLetter(f, a);
+  } else if (c.type === "invoice") {
+    const currency = f.currency || "USD";
+    const jurisdiction = (f.jurisdiction as "UK" | "EU" | "US") || (currency === "GBP" ? "UK" : currency === "EUR" ? "EU" : "US");
+    const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
+    letter = invoiceLetter(f, a, a.daysOverdue >= 21 ? "demand" : "reminder");
+  } else {
+    letter = subscriptionLetter(f, MERCHANTS.find((m) => m.id === f.merchant)!);
+  }
+  const next = card(state, c.type, "drafted", { ...c, letter });
+  return {
+    reply: `Here's your letter, ready to send to ${c.recipient}. Add your name, check the details, then tap send and I'll track the reply and deadlines.`,
+    card: next,
+    suggestions: ["File it now"],
+  };
+}
+
+export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
+  const state: EngineState = req.state ? structuredClone(req.state) : { fields: {} };
+  state.fields ??= {};
+  const text = req.message.trim();
+  const sel = parseSelection(text);
+
+  if (sel?.action === "new_claim") {
+    return { reply: "Sure. What are you owed money for?", card: null, state: { fields: {} }, suggestions: START_SUGGESTIONS };
+  }
+  if (sel?.action === "draft_letter") {
+    const r = draft(state);
+    if (r) return { ...r, state };
+  }
+  if (sel?.action === "file_claim" && state.card?.status === "drafted") {
+    const c = card(state, state.card.type, "filed", { ...state.card });
+    const followUp = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+    return {
+      reply: `Filed. I'll follow up with ${c.recipient} on ${followUp} if there's no reply, and escalate after that. Track it in your dashboard.`,
+      card: c,
+      state,
+      suggestions: ["Start a new claim"],
+    };
+  }
+  if (sel?.action === "mark_paid" && state.card?.status === "filed") {
+    const c = card(state, state.card.type, "paid", { ...state.card, title: `Recovered $${state.card.amountUsd?.toLocaleString("en-US") ?? ""}`.trim() });
+    return { reply: "Congrats, money recovered! Share your win so friends can get theirs back too.", card: c, state, suggestions: ["Start a new claim"] };
+  }
+
+  const history = req.history ?? [];
+  const detected = classify(text);
+  if (!state.type || (detected && detected !== state.type && !state.card)) {
+    let type = detected;
+    let llm: LlmExtraction | null = null;
+    if (!type) {
+      llm = await llmExtract(text, history);
+      if (llm?.type && llm.type !== "other") type = llm.type;
+    }
+    if (!type) {
+      return {
+        reply: "I recover money you're owed: delayed or cancelled flights, unpaid invoices, and unwanted subscription charges. What happened?",
+        card: null,
+        state,
+        suggestions: START_SUGGESTIONS,
+      };
+    }
+    if (state.type !== type) state.fields = {};
+    state.type = type;
+    mergeFields(state, text, llm ?? (await llmExtract(text, history)));
+  } else {
+    const quick = state.type === "flight" ? parseFlightNumber(text) || parseDate(text) || parseDelayMinutes(text) || /cancel/i.test(text) || parseRoute(text).from
+      : state.type === "invoice" ? parseMoney(text) || parseDaysOverdue(text)
+      : findMerchant(text);
+    mergeFields(state, text, quick ? null : await llmExtract(text, history));
+  }
+
+  const out = state.type === "flight" ? await handleFlight(state)
+    : state.type === "invoice" ? handleInvoice(state)
+    : handleSubscription(state);
+  return { ...out, state };
+}
+
+export { START_SUGGESTIONS };

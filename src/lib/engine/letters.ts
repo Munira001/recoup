@@ -1,0 +1,78 @@
+import type { FlightAssessment } from "./eu261";
+import type { InvoiceAssessment } from "./invoice";
+import type { Merchant } from "./subscriptions";
+import { formatMoney } from "./types";
+
+const sign = (name?: string) => `Kind regards,\n${name || "[Your name]"}`;
+
+export function flightLetter(f: Record<string, string>, a: FlightAssessment): string {
+  const law = a.regime === "UK261"
+    ? "Regulation (EC) No 261/2004 as retained in UK law (UK261)"
+    : "Regulation (EC) No 261/2004 (EU261) and the CJEU rulings in Sturgeon (C-402/07) and Nelson (C-581/10)";
+  const what = f.cancelled === "true"
+    ? "was cancelled with less than 14 days' notice"
+    : `arrived at its destination ${(Number(f.delayMinutes) / 60).toFixed(1)} hours late`;
+  return `Subject: Compensation claim under ${a.regime}: flight ${f.flightNumber} on ${f.date}
+
+Dear Customer Relations team,
+
+I was a passenger on flight ${f.flightNumber} from ${f.fromCity ?? f.from} to ${f.toCity ?? f.to} on ${f.date}${f.bookingRef ? ` (booking reference ${f.bookingRef})` : ""}. The flight ${what}.
+
+Under ${law}, I am entitled to fixed compensation of ${formatMoney(a.amount ?? 0, a.currency ?? "EUR")} for a flight of ${a.distanceKm?.toLocaleString("en-US")} km.
+
+Please pay this amount within 14 days to the account details I will provide on request. If you believe extraordinary circumstances apply, please send evidence of the specific circumstances and the reasonable measures you took to avoid the disruption.
+
+If I do not receive a satisfactory response within 14 days, I will escalate this claim to the relevant national enforcement body or approved ADR scheme.
+
+${sign(f.name)}`;
+}
+
+export function invoiceLetter(f: Record<string, string>, a: InvoiceAssessment, stage: "reminder" | "demand"): string {
+  const inv = f.invoiceNumber ? `invoice ${f.invoiceNumber}` : "my invoice";
+  const client = f.client || "[Client name]";
+  if (stage === "reminder") {
+    return `Subject: Payment reminder: ${inv} (${formatMoney(a.principal, a.currency)})
+
+Hi ${client},
+
+A quick reminder that ${inv} for ${formatMoney(a.principal, a.currency)}${f.dueDate ? `, due on ${f.dueDate},` : ""} is now ${a.daysOverdue} days overdue.
+
+Could you confirm when payment will be made? I've attached the invoice again for convenience.
+
+Thanks,
+${f.name || "[Your name]"}`;
+  }
+  return `Subject: Formal demand for payment: ${inv}
+
+Dear ${client},
+
+Despite previous reminders, ${inv} for ${formatMoney(a.principal, a.currency)}${f.dueDate ? `, due on ${f.dueDate},` : ""} remains unpaid after ${a.daysOverdue} days.
+
+Amount now due:
+- Invoice: ${formatMoney(a.principal, a.currency)}
+- Statutory interest: ${formatMoney(a.interest, a.currency)}
+- Fixed recovery costs: ${formatMoney(a.fixedFee, a.currency)}
+- Total: ${formatMoney(a.total, a.currency)}
+
+Basis: ${a.legalBasis}.
+
+Please pay the total within 14 days of this letter. If payment is not received, I intend to begin court proceedings to recover the debt, interest and costs without further notice.
+
+${sign(f.name)}`;
+}
+
+export function subscriptionLetter(f: Record<string, string>, m: Merchant): string {
+  const amount = f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : "the latest charge";
+  const reason = f.reason || "I did not intend to renew and have not used the service since the charge";
+  return `Subject: Refund request: ${m.name} charge${f.chargeDate ? ` on ${f.chargeDate}` : ""}
+
+Hello ${m.name} Support,
+
+I'm requesting a full refund of ${amount}${f.chargeDate ? ` charged on ${f.chargeDate}` : ""} to my account${f.email ? ` (${f.email})` : ""}.
+
+Reason: ${reason}.
+
+I have cancelled the subscription and ask that the charge be reversed to my original payment method. If a refund is not possible, please explain why in writing so I can consider disputing the charge with my card issuer.
+
+${sign(f.name)}`;
+}

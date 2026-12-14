@@ -1,0 +1,90 @@
+"use client";
+
+import { Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import ClaimCardView, { StatusSteps } from "@/components/ClaimCardView";
+import Nav from "@/components/Nav";
+import { loadClaims, removeClaim, type StoredClaim } from "@/components/claimsStore";
+
+const STATUS_LABEL: Record<string, string> = {
+  needs_info: "Needs info", eligible: "Eligible", not_eligible: "Not eligible",
+  drafted: "Letter ready", filed: "Filed, awaiting reply", paid: "Paid",
+};
+
+const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+
+export default function DashboardClient() {
+  const [claims, setClaims] = useState<StoredClaim[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => setClaims(loadClaims()), []);
+
+  const live = claims.filter((c) => c.card.status !== "not_eligible");
+  const identified = live.reduce((s, c) => s + (c.card.amountUsd ?? 0), 0);
+  const recovered = live.filter((c) => c.card.status === "paid").reduce((s, c) => s + (c.card.amountUsd ?? 0), 0);
+  const active = live.filter((c) => !["paid"].includes(c.card.status)).length;
+  const filed = live.filter((c) => ["filed", "paid"].includes(c.card.status)).length;
+  const paid = live.filter((c) => c.card.status === "paid").length;
+
+  return (
+    <div className="min-h-screen">
+      <Nav />
+      <main className="mx-auto max-w-5xl px-5 py-12">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-semibold tracking-tight">My claims</h1>
+            <p className="mt-2 text-black/50">Everything Recoup is chasing for you.</p>
+          </div>
+          <Link href="/chat" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald">
+            <Plus size={15} /> New claim
+          </Link>
+        </div>
+
+        <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {[
+            ["Identified", usd(identified)],
+            ["Recovered", usd(recovered)],
+            ["Active claims", String(active)],
+            ["Success rate", filed ? `${Math.round((paid / filed) * 100)}%` : "–"],
+          ].map(([l, v]) => (
+            <div key={l} className="rounded-3xl border border-black/[0.05] bg-white p-5">
+              <div className="text-xs font-medium text-black/45">{l}</div>
+              <div className="mt-2 text-3xl font-semibold tracking-tight text-emerald">{v}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-10 space-y-3">
+          {claims.length === 0 && (
+            <div className="rounded-3xl border border-dashed border-black/10 p-12 text-center text-black/50">
+              No claims yet. <Link href="/chat" className="font-medium text-emerald">Check what you&apos;re owed →</Link>
+            </div>
+          )}
+          {claims.map(({ card, updatedAt }) => (
+            <div key={card.claimId} className="rounded-3xl border border-black/[0.05] bg-white">
+              <button onClick={() => setOpen(open === card.claimId ? null : card.claimId)} className="grid w-full grid-cols-[1fr_auto] items-center gap-4 p-5 text-left md:grid-cols-[1.4fr_1fr_auto]">
+                <div>
+                  <div className="font-semibold tracking-tight">{card.title}</div>
+                  <div className="mt-0.5 text-xs text-black/45">{card.claimId} · {STATUS_LABEL[card.status]} · updated {new Date(updatedAt).toLocaleDateString()}</div>
+                </div>
+                <div className="hidden md:block">{card.status !== "not_eligible" && <StatusSteps steps={card.steps} />}</div>
+                <span className="text-xs text-black/40">{card.deadline ? `Due ${card.deadline}` : ""}</span>
+              </button>
+              {open === card.claimId && (
+                <div className="space-y-3 px-5 pb-5">
+                  <ClaimCardView card={card} />
+                  <button
+                    onClick={() => { removeClaim(card.claimId); setClaims(loadClaims()); }}
+                    className="inline-flex items-center gap-1.5 text-xs text-black/45 hover:text-red-600"
+                  >
+                    <Trash2 size={13} /> Delete claim
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,86 @@
+export type ClaimType = "flight" | "invoice" | "subscription";
+
+export type ClaimStatus =
+  | "needs_info"
+  | "eligible"
+  | "not_eligible"
+  | "drafted"
+  | "filed"
+  | "paid";
+
+export interface ClaimStep {
+  label: string;
+  done: boolean;
+}
+
+export interface ClaimAction {
+  label: string;
+  primary?: boolean;
+  selection: Record<string, string>;
+}
+
+export interface EvidenceItem {
+  label: string;
+  value: string;
+}
+
+export interface ClaimCard {
+  claimId: string;
+  type: ClaimType;
+  status: ClaimStatus;
+  title: string;
+  subtitle: string;
+  amountUsd: number | null;
+  amountLocal: string | null;
+  legalBasis: string | null;
+  deadline: string | null;
+  evidence: EvidenceItem[];
+  steps: ClaimStep[];
+  letter: string | null;
+  recipient: string | null;
+  actions: ClaimAction[];
+}
+
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface EngineState {
+  type?: ClaimType;
+  fields: Record<string, string>;
+  claimId?: string;
+  card?: ClaimCard;
+}
+
+export interface EngineRequest {
+  message: string;
+  history?: ChatTurn[];
+  state?: EngineState;
+}
+
+export interface EngineResponse {
+  reply: string;
+  card: ClaimCard | null;
+  state: EngineState;
+  suggestions: string[];
+}
+
+export const USD_PER = { EUR: 1.08, GBP: 1.27, USD: 1 } as const;
+export type Currency = keyof typeof USD_PER;
+
+export function toUsd(amount: number, currency: string): number {
+  const rate = USD_PER[(currency.toUpperCase() as Currency)] ?? 1;
+  return Math.round(amount * rate);
+}
+
+export function formatMoney(amount: number, currency: string): string {
+  const symbol: Record<string, string> = { EUR: "€", GBP: "£", USD: "$" };
+  const s = symbol[currency.toUpperCase()];
+  return s ? `${s}${amount.toLocaleString("en-US")}` : `${amount.toLocaleString("en-US")} ${currency}`;
+}
+
+export function newClaimId(type: ClaimType): string {
+  const prefix = { flight: "FL", invoice: "IN", subscription: "SB" }[type];
+  return `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+}
