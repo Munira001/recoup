@@ -52,7 +52,8 @@ export default function ChatClient() {
         });
         const data: EngineResponse = await res.json();
         setState(data.state);
-        setSuggestions(data.suggestions ?? []);
+        const cardActions = data.card?.actions?.length ? /draft|file|send it|got paid/i : null;
+        setSuggestions((data.suggestions ?? []).filter((s) => !cardActions?.test(s)));
         if (data.card) saveClaim(data.card);
         setMsgs((m) => [...m, { role: "assistant", text: data.reply, card: data.card }]);
       } catch {
