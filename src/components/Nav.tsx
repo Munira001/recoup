@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Menu, Plane, Receipt, Repeat, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, Menu, Plane, Receipt, Repeat, ShoppingBag, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import AccountLink from "./AccountLink";
@@ -12,8 +12,9 @@ const q = (t: string) => `/chat?q=${encodeURIComponent(t)}`;
 
 export const RECOVER_LINKS: [string, string, LucideIcon, string][] = [
   ["Flight delays", "EU, UK, Canada, US and worldwide rules", Plane, q("My flight was delayed")],
-  ["Unpaid invoices", "Interest, late fees and demand letters", Receipt, q("A client hasn't paid my invoice")],
-  ["Subscription refunds", "Netflix, Adobe, Spotify, Amazon and more", Repeat, q("I was charged for a subscription after cancelling")],
+  ["Unpaid invoices", "Clients, Upwork, Fiverr and more", Receipt, q("A client hasn't paid my invoice")],
+  ["Subscriptions", "Netflix, Adobe, Tinder, Bumble and more", Repeat, q("I was charged for a subscription after cancelling")],
+  ["Orders and food", "Amazon, Jumia, eBay, Uber Eats and more", ShoppingBag, q("My online order never arrived")],
 ];
 
 const HOW_LINKS: [string, string, string][] = [

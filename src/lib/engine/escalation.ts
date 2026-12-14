@@ -1,7 +1,7 @@
 import { findAirport } from "./airports";
 import { assessInvoice, COURTS, invoiceJurisdiction } from "./invoice";
 import { invoiceLetter } from "./letters";
-import { resolveMerchant } from "./subscriptions";
+import { categoryOf, resolveMerchant } from "./subscriptions";
 import { formatMoney, type ClaimCard, type EvidenceItem } from "./types";
 
 export interface Escalation {
@@ -110,6 +110,26 @@ ${sign(f.name)}`;
 
   const m = resolveMerchant(f);
   const merchant = m?.name ?? card.recipient ?? "the merchant";
+  const cat = categoryOf(m);
+  if (cat === "freelance") {
+    const owed = card.amountLocal ?? "the agreed amount";
+    const letter = `Subject: Final demand for payment: ${owed}
+
+Hello,
+
+I delivered the agreed work on ${merchant}${sent ? ` and asked for payment${sent}` : ""}, but ${owed} is still unpaid.
+
+This is my final request. If payment isn't released within 7 days, I will escalate the dispute with ${merchant} and pursue the debt through the small-claims process where you are based, including any costs allowed.
+
+${sign(f.name)}`;
+    return {
+      title: `Final demand: ${owed} via ${merchant}`,
+      recipient: "Your client",
+      letter,
+      howTo: `Open a dispute on ${merchant} (${m?.channel ?? "the contract page"}) and send this message to the client there, so it's on record.`,
+      evidence: [{ label: "Escalation", value: `${merchant} dispute + final demand` }],
+    };
+  }
   const store = m?.id === "apple" ? "Apple" : m?.id === "google" ? "Google Play" : null;
   const amount = card.amountLocal ?? "the charge";
   const letter = `Subject: Card dispute: ${merchant} charge of ${amount}${f.chargeDate ? ` on ${f.chargeDate}` : ""}
@@ -118,9 +138,9 @@ Hello,
 
 I'm disputing a charge of ${amount} from ${merchant}${f.chargeDate ? ` dated ${f.chargeDate}` : ""} on my card ending [last 4 digits].
 
-Reason: ${f.reason || "the subscription renewed without my authorization and I have not used it since"}. I asked ${merchant} for a refund${sent} and ${f.escalationReason === "refused" ? "they refused" : "they have not responded within 14 days"}.
+Reason: ${f.reason || (cat === "subscription" ? "the subscription renewed without my authorization and I have not used it since" : "the goods were not received or not as described")}. I asked ${merchant} for a refund${sent} and ${f.escalationReason === "refused" ? "they refused" : "they have not responded within 14 days"}.
 
-Please open a chargeback for a cancelled or unauthorized recurring transaction and block future charges from this merchant. If this is a credit card, I'm also exercising my billing-error rights under the Fair Credit Billing Act where it applies. I've attached my refund request and any cancellation confirmation.
+Please open a chargeback ${cat === "subscription" ? "for a cancelled or unauthorized recurring transaction and block future charges from this merchant" : "for goods or services not received or not as described"}. If this is a credit card, I'm also exercising my billing-error rights under the Fair Credit Billing Act where it applies. I've attached my refund request and any cancellation confirmation.
 
 ${sign(f.name)}`;
   return {

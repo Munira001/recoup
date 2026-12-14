@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import {
+  Briefcase,
+  ShoppingBag,
+  UtensilsCrossed,
   Bell, Building2, CalendarDays, Check, Clock, Copy, Database, FileText, Gauge, Banknote, MapPin, MessageSquare,
   ExternalLink, PenLine, Percent, Plane, Receipt, Repeat, Ruler, Scale, Search, Send, Store, User, Wallet, type LucideIcon,
   Share2,
@@ -14,6 +17,9 @@ const TYPE_META = {
   flight: { icon: Plane, label: "Flight compensation", found: "What I checked" },
   invoice: { icon: Receipt, label: "Unpaid invoice", found: "What you're owed" },
   subscription: { icon: Repeat, label: "Subscription refund", found: "Your refund playbook" },
+  order: { icon: ShoppingBag, label: "Order refund", found: "Your refund playbook" },
+  food: { icon: UtensilsCrossed, label: "Food order refund", found: "Your refund playbook" },
+  freelance: { icon: Briefcase, label: "Freelance payment", found: "Your payment playbook" },
 } as const;
 
 const EVIDENCE_ICONS: [RegExp, LucideIcon][] = [
@@ -89,7 +95,7 @@ export default function ClaimCardView({
     } catch {}
   }
   const [showLetter, setShowLetter] = useState(true);
-  const meta = TYPE_META[card.type];
+  const meta = TYPE_META[card.type === "subscription" && card.subtype ? card.subtype : card.type];
   const Icon = meta.icon;
   const negative = card.status === "not_eligible";
 

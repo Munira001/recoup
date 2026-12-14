@@ -1,6 +1,6 @@
 import type { FlightAssessment } from "./eu261";
 import type { InvoiceAssessment } from "./invoice";
-import type { Merchant } from "./subscriptions";
+import { categoryOf, type Merchant } from "./subscriptions";
 import { formatMoney } from "./types";
 
 const sign = (name?: string) => `Kind regards,\n${name || "[Your name]"}`;
@@ -82,6 +82,36 @@ ${sign(f.name)}`;
 }
 
 export function subscriptionLetter(f: Record<string, string>, m: Merchant): string {
+  const cat = categoryOf(m);
+  if (cat === "freelance") {
+    const owed = f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : "the agreed amount";
+    return `Subject: Payment request for completed work on ${m.name}
+
+Hello,
+
+I completed and delivered the work we agreed on ${m.name}${f.chargeDate ? ` on ${f.chargeDate}` : ""}. Payment of ${owed} is still outstanding.
+
+Please approve and release the payment on ${m.name} within 7 days. If there is a problem with the work, tell me in writing so I can fix it.
+
+If payment isn't released by then, I will open a dispute through ${m.name}'s dispute process and, if needed, pursue the debt formally.
+
+${sign(f.name)}`;
+  }
+  if (cat === "order" || cat === "food") {
+    const paid = f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : "the amount I paid";
+    const reason = f.reason || (cat === "food" ? "my order was not delivered as ordered" : "my order was not delivered as described");
+    return `Subject: Refund request: ${m.name} order${f.chargeDate ? ` of ${f.chargeDate}` : ""}
+
+Hello ${m.name} Support,
+
+I'm requesting a full refund of ${paid} for my ${cat === "food" ? "food " : ""}order${f.chargeDate ? ` placed on ${f.chargeDate}` : ""}${f.email ? ` (account ${f.email})` : ""}. Order number: [order number].
+
+What happened: ${reason}. I've attached the order confirmation${/arrived|delivered/.test(reason) && !/damaged|wrong|missing/.test(reason) ? "" : " and photos"}.
+
+Please refund the full amount to my original payment method within 14 days. If you can't, please explain why in writing, and I will ask my card issuer or payment provider to reverse the payment.
+
+${sign(f.name)}`;
+  }
   const amount = f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : "the latest charge";
   const reason = f.reason || "I did not intend to renew and have not used the service since the charge";
   const cancelFirst = f.wantsCancel === "true" && !/after cancelling/.test(f.reason ?? "");

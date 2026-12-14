@@ -1,4 +1,4 @@
-import { ArrowRight, Plane, Receipt, Repeat } from "lucide-react";
+import { ArrowRight, Plane, Receipt, Repeat, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import CheckBox from "@/components/CheckBox";
 import { ASI_ONE_URL, Mark, MENU_LINKS } from "@/components/brand";
@@ -87,13 +87,19 @@ export default function Home() {
             out of Europe and the UK, Canada pays up to CA$1,000, the US and India require refunds, and the Montreal Convention makes airlines repay your
             delay costs on international flights in 140+ countries. Recoup pulls the flight record, applies the right rule and drafts the claim.
           </Section>
-          <Section n={2} title="Unpaid invoices" icon={Receipt} example={["Northwind Studio", "£1,800 invoice · 45 days overdue · interest + late fee", "$2,410"]}>
+          <Section n={2} title="Unpaid invoices and freelance work" icon={Receipt} example={["Northwind Studio", "£1,800 invoice · 45 days overdue · interest + late fee", "$2,410"]} brands={["Upwork", "Fiverr", "Freelancer.com", "Toptal"]}>
             For freelancers and small businesses. Recoup adds the statutory interest and fixed late fees the law already gives you, then runs a five-step
-            reminder plan that ends with a formal letter before action. Clients pay faster when the numbers are exact.
+            reminder plan that ends with a formal letter before action. Working on Upwork, Fiverr or Freelancer.com? It uses the platform&apos;s payment
+            protection and dispute process to get funds released.
           </Section>
-          <Section n={3} title="Subscription refunds" icon={Repeat} example={["Adobe", "Creative Cloud · charged after cancelling", "$59.99"]} brands={["Netflix", "Spotify", "Apple", "YouTube", "ChatGPT", "Microsoft", "Google Play", "Dropbox", "Duolingo", "LinkedIn"]}>
+          <Section n={3} title="Subscriptions and dating apps" icon={Repeat} example={["Adobe", "Creative Cloud · charged after cancelling", "$59.99"]} brands={["Netflix", "Spotify", "Apple", "YouTube", "ChatGPT", "Microsoft", "Tinder", "Badoo", "OkCupid", "LinkedIn"]}>
             Charged after you cancelled, or want out? Recoup knows the refund and cancellation rules for Netflix, Spotify, Amazon Prime, ChatGPT, Adobe,
-            Apple, Hulu, Uber One, gyms and more, and writes a request for any other company too.
+            Apple, Tinder, Bumble, Hinge, gyms and more, and writes a request for any other company too.
+          </Section>
+          <Section n={4} title="Online orders and food delivery" icon={ShoppingBag} example={["Jumia", "Order never arrived · ₦45,000", "$29"]} brands={["Etsy", "eBay", "Vinted", "Facebook Marketplace", "Uber Eats", "DoorDash", "Deliveroo", "Just Eat", "Swiggy", "Zomato"]}>
+            Parcel never arrived, item damaged or wrong, food order missing, or a restaurant overcharged you? Recoup uses each store&apos;s buyer
+            protection (Amazon A-to-z, eBay Money Back Guarantee, Etsy Purchase Protection and more), writes the refund request and, if they refuse,
+            the card dispute.
           </Section>
 
           <h3 id="pricing" className="mt-14 scroll-mt-20 text-[20px] font-semibold tracking-[-0.02em] text-ink">Pricing</h3>
@@ -192,7 +198,7 @@ function Section({ n, title, icon: Icon, example, brands, children }: { n: numbe
           <span className="ml-1 text-[12px] text-black/40">and any other {n === 1 ? "airline" : "company"}</span>
         </div>
       )}
-      <Link href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription"][n])}`} className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-emerald hover:underline">
+      <Link href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription", "My online order never arrived"][n])}`} className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-emerald hover:underline">
         Try it <ArrowRight size={14} />
       </Link>
     </section>
