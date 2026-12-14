@@ -45,7 +45,7 @@ export default function Nav() {
   return (
     <header className="sticky top-0 z-50 rounded-t-[inherit] bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1040px] items-center justify-between px-6">
-        <Link href="/" aria-label="Recoup home"><Logo /></Link>
+        <Logo />
         <nav className="hidden items-center gap-8 md:flex">
           <div className="group relative">
             <Link href="/#introducing" className={`flex items-center gap-1 ${textLink} group-hover:text-black`}>

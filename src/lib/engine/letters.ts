@@ -46,7 +46,7 @@ ${f.name || "[Your name]"}`;
 
 Dear ${client},
 
-Despite previous reminders, ${inv} for ${formatMoney(a.principal, a.currency)}${f.dueDate ? `, due on ${f.dueDate},` : ""} remains unpaid after ${a.daysOverdue} days.
+Our records show that ${inv} for ${formatMoney(a.principal, a.currency)}${f.dueDate ? `, due on ${f.dueDate},` : ""} remains unpaid after ${a.daysOverdue} days.
 
 Amount now due:
 - Invoice: ${formatMoney(a.principal, a.currency)}

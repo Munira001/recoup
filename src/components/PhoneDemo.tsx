@@ -296,16 +296,13 @@ export default function PhoneDemo() {
         </div>
       </IPhone>
 
-      <div className="fade-x mt-8 w-[360px] overflow-hidden">
-        <div
-          className="flex gap-2 transition-transform duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)]"
-          style={{ transform: `translateX(${180 - (i * 148 + 70)}px)` }}
-        >
+      <div className="mt-8 max-w-full">
+        <div className="flex flex-wrap justify-center gap-1.5">
           {SCENES.map((sc, k) => (
             <button
               key={sc.chip}
               onClick={() => go(k)}
-              className={`flex w-[140px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-medium whitespace-nowrap transition ${
+              className={`flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-medium whitespace-nowrap transition ${
                 k === i ? "bg-white text-black shadow-[0_1px_2px_rgba(0,0,0,0.06),0_6px_16px_-6px_rgba(0,0,0,0.15)]" : "text-black/40"
               }`}
             >

@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: Props) {
   return (
     <main className="grid min-h-screen place-items-center bg-stone px-5 py-10">
       <div className="w-full max-w-[460px] text-center">
-        <Link href="/" className="inline-block"><Logo /></Link>
+        <Logo />
         <div className="mt-8 rounded-[32px] bg-emerald px-8 py-12 text-white shadow-[0_30px_60px_-30px_rgba(15,81,50,0.6)]">
           <div className="text-[18px] text-white/75">{w.recovered ? "Recoup got me" : "Recoup found me"}</div>
           <div className="mt-1 text-[72px] leading-none font-bold tracking-[-0.04em] text-mint">{w.usd}</div>

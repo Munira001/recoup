@@ -11,6 +11,7 @@ import {
   formatMoney,
   newClaimId,
   toUsd,
+  usd,
   type ClaimAction,
   type ClaimCard,
   type ClaimStatus,
@@ -148,7 +149,7 @@ function card(
   const actions: ClaimAction[] = [];
   const sel = (action: string) => ({ action, claim_id: claimId });
   if (status === "eligible") actions.push({ label: "Draft my claim letter", primary: true, selection: sel("draft_letter") });
-  if (status === "drafted") actions.push({ label: type === "flight" ? "File with the airline" : "Send it", primary: true, selection: sel("file_claim") });
+  if (status === "drafted") actions.push({ label: canEmailThirdParties() ? (type === "flight" ? "File with the airline" : "Send it") : "Email me the claim pack", primary: true, selection: sel("file_claim") });
   if (status === "filed") actions.push({ label: "I got paid", primary: true, selection: sel("mark_paid") });
   actions.push({ label: "Start a new claim", selection: sel("new_claim") });
   const c: ClaimCard = {
@@ -238,7 +239,7 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
 
   const local = formatMoney(a.amount!, a.currency!);
   const c = card(state, "flight", "eligible", {
-    title: `You're owed $${a.amountUsd!.toLocaleString("en-US")}`,
+    title: `You're owed ${usd(a.amountUsd!)}`,
     subtitle: `${local} under ${a.regime}, per passenger`,
     amountUsd: a.amountUsd,
     amountLocal: local,
@@ -269,7 +270,7 @@ function handleInvoice(state: EngineState): Omit<EngineResponse, "state"> {
   const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
   const extra = a.total - a.principal;
   const c = card(state, "invoice", "eligible", {
-    title: `Recover $${a.totalUsd.toLocaleString("en-US")}`,
+    title: `Recover ${usd(a.totalUsd)}`,
     subtitle: `${f.client ? `${f.client} · ` : ""}${a.daysOverdue} days overdue${extra > 0 ? ` · includes ${formatMoney(Math.round(extra * 100) / 100, currency)} in late fees and interest` : ""}`,
     amountUsd: a.totalUsd,
     amountLocal: formatMoney(a.total, currency),
@@ -303,7 +304,7 @@ function handleSubscription(state: EngineState): Omit<EngineResponse, "state"> {
   const amountUsd = f.amount ? toUsd(Number(f.amount), f.currency || "USD") : null;
   const odds = { high: "High", medium: "Medium", low: "Low" }[m.odds];
   const c = card(state, "subscription", "eligible", {
-    title: amountUsd ? `Get $${amountUsd.toLocaleString("en-US")} back from ${m.name}` : `Refund from ${m.name}`,
+    title: amountUsd ? `Get ${usd(amountUsd)} back from ${m.name}` : `Refund from ${m.name}`,
     subtitle: `Chance of success: ${odds}`,
     amountUsd,
     amountLocal: f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : null,
@@ -378,9 +379,12 @@ async function fileClaim(state: EngineState): Promise<Omit<EngineResponse, "stat
   const c = card(state, prev.type, "filed", {
     ...prev,
     evidence: user && sentNote ? [...prev.evidence, { label: "Emailed", value: user }] : prev.evidence,
+    submittedBy: sentNote.startsWith("Sent to ") ? "recoup" : "you",
   });
   return {
-    reply: `${sentNote}Filed. I'll follow up with ${c.recipient} on ${followUp} if there's no reply, and escalate after that. Track it in your dashboard.`,
+    reply: sentNote && !sentNote.startsWith("Sent to ")
+      ? `${sentNote}Submit it to ${c.recipient} using the steps in that email. I'll remind you on ${followUp} if there's no reply. Track it in your dashboard.`
+      : `${sentNote}Filed. I'll follow up with ${c.recipient} on ${followUp} if there's no reply, and escalate after that. Track it in your dashboard.`,
     card: c,
     suggestions: ["Start a new claim"],
   };
@@ -439,7 +443,9 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
     if (emailConfigured() && !state.fields.email) {
       state.fields.pending = "file";
       return {
-        reply: "What's your email? By sending it, you authorize Recoup to send this claim on your behalf, with you in copy. I'll track replies and deadlines for you.",
+        reply: canEmailThirdParties()
+          ? "What's your email? By sending it, you authorize Recoup to send this claim on your behalf, with you in copy. I'll track replies and deadlines for you."
+          : "What's your email? I'll send you the claim pack with exactly how to submit it, then track deadlines and remind you to follow up.",
         card: state.card,
         state,
         suggestions: [],
@@ -449,7 +455,7 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
     return { ...(await fileClaim(state)), state };
   }
   if (sel?.action === "mark_paid" && state.card?.status === "filed") {
-    const c = card(state, state.card.type, "paid", { ...state.card, title: `Recovered $${state.card.amountUsd?.toLocaleString("en-US") ?? ""}`.trim() });
+    const c = card(state, state.card.type, "paid", { ...state.card, title: state.card.amountUsd ? `Recovered ${usd(state.card.amountUsd)}` : "Recovered" });
     return { reply: "Congrats, money recovered! Share your win so friends can get theirs back too.", card: c, state, suggestions: ["Start a new claim"] };
   }
   if ((state.card?.status === "filed" || state.card?.status === "paid") && !sel && !classify(text)) {

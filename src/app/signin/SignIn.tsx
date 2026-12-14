@@ -42,7 +42,7 @@ export default function SignIn() {
   return (
     <main className="grid min-h-screen place-items-center bg-white px-6">
       <div className="w-full max-w-[380px] text-center">
-        <Link href="/" className="inline-block"><Logo /></Link>
+        <Logo />
         <h1 className="mt-8 text-[30px] font-semibold tracking-[-0.03em] text-ink">Sign in or create account</h1>
         <p className="mt-2 text-[15px] text-black/55">See your claims on any device and get updates when money moves.</p>
         {session ? (

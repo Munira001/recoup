@@ -219,7 +219,7 @@ export default function ClaimCardView({
         )}
         {onAction && card.status === "drafted" && (
           <p className="mt-3 text-[11.5px] leading-snug text-black/45">
-            Filing authorizes Recoup to send this claim on your behalf, with you in copy.{" "}
+            Continuing authorizes Recoup to prepare and send this claim for you.{" "}
             <Link href="/terms" className="underline underline-offset-2">Terms</Link> ·{" "}
             <Link href="/privacy" className="underline underline-offset-2">Privacy</Link>
           </p>

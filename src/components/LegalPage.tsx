@@ -6,7 +6,7 @@ export default function LegalPage({ title, updated, sections }: { title: string;
     <main className="min-h-screen bg-stone px-3 py-3">
       <div className="mx-auto max-w-[1180px] rounded-[28px] bg-white">
         <header className="flex items-center justify-between px-6 py-5">
-          <Link href="/"><Logo /></Link>
+          <Logo />
           <Link href="/chat" className="rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-white">Check what you&apos;re owed</Link>
         </header>
         <article className="mx-auto max-w-[620px] px-6 pt-8 pb-24 text-[15.5px] leading-[1.7] text-black/75">

@@ -39,6 +39,7 @@ export interface ClaimCard {
   letter: string | null;
   recipient: string | null;
   actions: ClaimAction[];
+  submittedBy?: "recoup" | "you";
 }
 
 export interface ChatTurn {
@@ -71,7 +72,11 @@ export type Currency = keyof typeof USD_PER;
 
 export function toUsd(amount: number, currency: string): number {
   const rate = USD_PER[(currency.toUpperCase() as Currency)] ?? 1;
-  return Math.round(amount * rate);
+  return Math.round(amount * rate * 100) / 100;
+}
+
+export function usd(n: number): string {
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 }
 
 export function formatMoney(amount: number, currency: string): string {
