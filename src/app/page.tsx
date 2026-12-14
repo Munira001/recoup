@@ -1,7 +1,8 @@
 import { ArrowRight, Plane, Receipt, Repeat } from "lucide-react";
 import Link from "next/link";
 import CheckBox from "@/components/CheckBox";
-import { ASI_ONE_URL, Logo, Mark, MENU_LINKS } from "@/components/brand";
+import { ASI_ONE_URL, Mark, MENU_LINKS } from "@/components/brand";
+import Nav from "@/components/Nav";
 import PhoneDemo from "@/components/PhoneDemo";
 
 const FAQ: [string, string][] = [
@@ -19,10 +20,10 @@ export default function Home() {
       </Link>
 
       <div className="relative z-10 rounded-b-[44px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-        <section className="mx-auto grid min-h-[calc(100svh-40px)] max-w-[1040px] items-center gap-14 px-6 py-16 md:grid-cols-2 md:gap-6 md:py-10">
+        <Nav />
+        <section className="mx-auto grid min-h-[calc(100svh-104px)] max-w-[1040px] items-center gap-14 px-6 py-12 md:grid-cols-2 md:gap-6 md:py-6">
           <div className="flex flex-col items-center text-center">
-            <Logo />
-            <h1 className="mt-5 text-[44px] leading-[1.05] font-semibold tracking-[-0.035em] text-balance text-ink md:text-[52px]">
+            <h1 className=" text-[44px] leading-[1.05] font-semibold tracking-[-0.035em] text-balance text-ink md:text-[52px]">
               AI that gets your money back
             </h1>
             <Link href="/chat" className="mt-8 inline-flex items-center gap-2 rounded-full bg-ink py-3 pr-5 pl-4 text-[15px] font-medium text-white transition hover:bg-emerald">
@@ -36,7 +37,7 @@ export default function Home() {
           </div>
         </section>
 
-        <article id="introducing" className="mx-auto max-w-[560px] scroll-mt-10 px-6 pt-10 pb-24 text-[16px] leading-[1.65] text-black/80">
+        <article id="introducing" className="mx-auto max-w-[560px] scroll-mt-20 px-6 pt-10 pb-24 text-[16px] leading-[1.65] text-black/80">
           <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Introducing Recoup</h2>
           <p className="mt-6">
             Airlines owe you up to $650 for a late flight. Clients owe you interest when they pay late. Merchants refund charges you never meant to pay.
@@ -61,7 +62,7 @@ export default function Home() {
             Audible and gyms, the channel that works best, and the words that get a yes.
           </Section>
 
-          <h3 id="pricing" className="mt-14 scroll-mt-10 text-[20px] font-semibold tracking-[-0.02em] text-ink">Pricing</h3>
+          <h3 id="pricing" className="mt-14 scroll-mt-20 text-[20px] font-semibold tracking-[-0.02em] text-ink">Pricing</h3>
           <p className="mt-3">
             Checking is free. If Recoup recovers money, it keeps 20% and you keep 80%. If nothing comes back, you pay nothing.
             Recoup never holds your money: airlines, clients and merchants pay you directly.
@@ -81,7 +82,7 @@ export default function Home() {
             You get the same claim cards, letters and tracking either way.
           </p>
 
-          <h3 id="faq" className="mt-14 scroll-mt-10 text-[20px] font-semibold tracking-[-0.02em] text-ink">Questions</h3>
+          <h3 id="faq" className="mt-14 scroll-mt-20 text-[20px] font-semibold tracking-[-0.02em] text-ink">Questions</h3>
           <div className="mt-2 divide-y divide-black/[0.07]">
             {FAQ.map(([q, a]) => (
               <details key={q} className="group py-4">
