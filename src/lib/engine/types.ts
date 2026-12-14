@@ -41,6 +41,7 @@ export interface ClaimCard {
   actions: ClaimAction[];
   submittedBy?: "recoup" | "you";
   escalated?: boolean;
+  links?: { label: string; href: string }[];
 }
 
 export interface ChatTurn {

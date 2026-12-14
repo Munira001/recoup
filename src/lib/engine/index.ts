@@ -430,6 +430,7 @@ async function escalate(state: EngineState, reason?: string): Promise<Omit<Engin
     recipient: e.recipient,
     escalated: true,
     submittedBy: "you",
+    links: claimLinks(prev.type, state.fields, e.letter, prev.type === "subscription" ? "bank" : prev.type === "flight" ? e.recipient : undefined),
     evidence: [...prev.evidence.filter((x) => x.label !== "Escalation"), ...e.evidence],
   });
   const start = state.fields.escalationReason === "refused" ? "A refusal isn't the end." : "No reply in 14 days means it's time to escalate.";
@@ -438,6 +439,33 @@ async function escalate(state: EngineState, reason?: string): Promise<Omit<Engin
     card: c,
     suggestions: ["I got paid"],
   };
+}
+
+const search = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+const AIRLINE_FORMS: Record<string, string> = {
+  "British Airways": "https://www.britishairways.com/content/information/delays-and-disruption/compensation",
+};
+
+function mailtoLink(letter: string, to?: string) {
+  const [first, ...rest] = letter.split("\n");
+  const subject = first.replace(/^Subject:\s*/, "");
+  return `mailto:${to ?? ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(rest.join("\n").trim())}`;
+}
+
+function claimLinks(type: ClaimType, f: Record<string, string>, letter: string, target?: string): { label: string; href: string }[] {
+  const links = [{ label: "Send from my email", href: mailtoLink(letter, type === "subscription" && target === "bank" ? undefined : f.recipientEmail) }];
+  if (target === "bank") return links;
+  if (target) return [{ label: "Find the complaint form", href: search(`${target} passenger complaint form`) }, ...links];
+  if (type === "flight") {
+    const airline = f.airline;
+    if (airline) links.unshift({ label: `${AIRLINE_FORMS[airline] ? "Open" : "Find"} ${airline}${airline.endsWith("s") ? "'" : "'s"} claim form`, href: AIRLINE_FORMS[airline] ?? search(`${airline} EU261 compensation claim form`) });
+  } else if (type === "subscription") {
+    const m = resolveMerchant(f);
+    const domain = m?.channel.match(/\b((?:[a-z0-9-]+\.)+(?:com|ie|co\.uk)(?:\/[\w/-]*)?)/i)?.[1];
+    if (m && domain && m.id !== "gym") links.unshift({ label: `Open ${m.name.split(" (")[0]} support`, href: `https://${domain}` });
+    else if (m && !MERCHANTS.includes(m)) links.unshift({ label: `Find ${m.name} support`, href: search(`${m.name} customer support refund`) });
+  }
+  return links;
 }
 
 function draft(state: EngineState): Omit<EngineResponse, "state"> | null {
@@ -463,9 +491,9 @@ function draft(state: EngineState): Omit<EngineResponse, "state"> | null {
   } else {
     letter = subscriptionLetter(f, resolveMerchant(f)!);
   }
-  const next = card(state, c.type, "drafted", { ...c, letter });
+  const next = card(state, c.type, "drafted", { ...c, letter, links: claimLinks(c.type, f, letter) });
   return {
-    reply: `Here's your letter, ready to send to ${c.recipient === "Client" ? "your client" : c.recipient}. Add your name, check the details, then tap send and I'll track the reply and deadlines.`,
+    reply: `Here's your letter, ready to send to ${c.recipient === "Client" ? "your client" : c.recipient}. Add your name and check the details. Then send it from your own email or the official form in one tap, and I'll track the deadlines.`,
     card: next,
     suggestions: ["File it now"],
   };

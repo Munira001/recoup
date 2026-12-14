@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
   Bell, Building2, CalendarDays, Check, Clock, Copy, Database, FileText, Gauge, Banknote, MapPin, MessageSquare,
-  PenLine, Percent, Plane, Receipt, Repeat, Ruler, Scale, Search, Send, Store, User, Wallet, type LucideIcon,
+  ExternalLink, PenLine, Percent, Plane, Receipt, Repeat, Ruler, Scale, Search, Send, Store, User, Wallet, type LucideIcon,
   Share2,
 } from "lucide-react";
 import { useState } from "react";
@@ -199,6 +199,27 @@ export default function ClaimCardView({
       )}
 
       <div className="px-5 pt-4 pb-5">
+        {!compact && card.letter && (card.links?.length ?? 0) > 0 && card.status !== "paid" && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {card.links!.map((l) => (
+              <a
+                key={l.label}
+                href={l.href}
+                target={l.href.startsWith("mailto:") ? undefined : "_blank"}
+                rel="noopener noreferrer"
+                onClick={() => {
+                  navigator.clipboard?.writeText(card.letter ?? "").catch(() => {});
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2500);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-4 py-2 text-[13px] font-medium text-emerald transition hover:bg-mint/35"
+              >
+                <ExternalLink size={13} /> {l.label}
+              </a>
+            ))}
+            {copied && <span className="self-center text-[12px] text-black/45">Letter copied, paste it in</span>}
+          </div>
+        )}
         {onAction && card.actions.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {card.actions.map((a) => (
