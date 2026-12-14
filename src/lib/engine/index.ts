@@ -1,6 +1,7 @@
 import { AIRPORTS, findAirport } from "./airports";
 import { assessFlight, carrierName } from "./eu261";
 import { lookupFlight } from "./flightData";
+import { canEmailThirdParties, emailConfigured, sendEmail } from "../email";
 import { assessInvoice } from "./invoice";
 import { flightLetter, invoiceLetter, subscriptionLetter } from "./letters";
 import { complete, llmEnabled, parseJsonLoose } from "./llm";
@@ -340,6 +341,51 @@ function parseSelection(message: string): Record<string, string> | null {
   return null;
 }
 
+const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+
+async function fileClaim(state: EngineState): Promise<Omit<EngineResponse, "state">> {
+  const prev = state.card!;
+  const followUp = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const user = state.fields.email;
+  const counterparty = state.fields.recipientEmail;
+  let sentNote = "";
+  if (user && prev.letter) {
+    const direct = Boolean(counterparty && canEmailThirdParties());
+    const howTo = prev.type === "flight"
+      ? `Submit this letter through ${state.fields.airline ?? "the airline"}'s official EU261 compensation form, or email it to their customer relations team. Attach your boarding pass and booking confirmation.`
+      : prev.type === "subscription"
+        ? "Paste this into the merchant's support chat or email it to their support address."
+        : "Email this to your client from your own account.";
+    const result = await sendEmail({
+      to: direct ? [counterparty!] : [user],
+      cc: direct ? [user] : undefined,
+      replyTo: user,
+      subject: `${prev.title} · claim ${prev.claimId}`,
+      text: direct
+        ? prev.letter
+        : `Your Recoup claim is ready.\n\n${howTo}\n\nRecoup will remind you on ${followUp} if there's no reply.\n\n---\n\n${prev.letter}`,
+    });
+    if (!result.ok) {
+      return {
+        reply: `I couldn't send the email (${result.error}). Your letter is still ready below. Copy it, or try again.`,
+        card: prev,
+        suggestions: ["File it now"],
+      };
+    }
+    sentNote = direct ? `Sent to ${counterparty} with you in copy. ` : `Sent the claim pack to ${user}, with how to submit it. `;
+    state.fields.sentAt = new Date().toISOString();
+  }
+  const c = card(state, prev.type, "filed", {
+    ...prev,
+    evidence: user && sentNote ? [...prev.evidence, { label: "Emailed", value: user }] : prev.evidence,
+  });
+  return {
+    reply: `${sentNote}Filed. I'll follow up with ${c.recipient} on ${followUp} if there's no reply, and escalate after that. Track it in your dashboard.`,
+    card: c,
+    suggestions: ["Start a new claim"],
+  };
+}
+
 function draft(state: EngineState): Omit<EngineResponse, "state"> | null {
   const c = state.card;
   if (!c || c.status !== "eligible") return null;
@@ -384,15 +430,20 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
     const r = draft(state);
     if (r) return { ...r, state };
   }
-  if (sel?.action === "file_claim" && state.card?.status === "drafted") {
-    const c = card(state, state.card.type, "filed", { ...state.card });
-    const followUp = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
-    return {
-      reply: `Filed. I'll follow up with ${c.recipient} on ${followUp} if there's no reply, and escalate after that. Track it in your dashboard.`,
-      card: c,
-      state,
-      suggestions: ["Start a new claim"],
-    };
+  const emailInText = text.match(EMAIL_RE)?.[0];
+  if (state.card?.status === "drafted" && (sel?.action === "file_claim" || (state.fields.pending === "file" && emailInText))) {
+    if (emailInText) state.fields.email = emailInText.toLowerCase();
+    if (emailConfigured() && !state.fields.email) {
+      state.fields.pending = "file";
+      return {
+        reply: "What's your email? I'll send the claim there and track replies for you.",
+        card: state.card,
+        state,
+        suggestions: [],
+      };
+    }
+    delete state.fields.pending;
+    return { ...(await fileClaim(state)), state };
   }
   if (sel?.action === "mark_paid" && state.card?.status === "filed") {
     const c = card(state, state.card.type, "paid", { ...state.card, title: `Recovered $${state.card.amountUsd?.toLocaleString("en-US") ?? ""}`.trim() });
