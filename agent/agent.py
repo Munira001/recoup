@@ -19,6 +19,14 @@ from uagents_core.contrib.protocols.chat import (
     TextContent,
     chat_protocol_spec,
 )
+from uagents_core.contrib.protocols.payment import (
+    CommitPayment,
+    CompletePayment,
+    Funds,
+    RejectPayment,
+    RequestPayment,
+    payment_protocol_spec,
+)
 
 ENGINE_URL = "__ENGINE_URL__"
 WEB_URL = "__WEB_URL__"
@@ -27,6 +35,8 @@ MAX_LETTER_CHARS = 2400
 
 agent = Agent()
 chat_proto = Protocol(spec=chat_protocol_spec)
+payment_proto = Protocol(spec=payment_protocol_spec, role="seller")
+SUCCESS_FEE = 0.20
 
 
 def _state_key(sender: str) -> str:
@@ -154,6 +164,7 @@ async def handle_message(ctx: Context, sender: str, msg: ChatMessage):
         res = requests.post(
             f"{ENGINE_URL}/api/engine",
             json={"message": message, "history": session.get("history", [])[-8:], "state": session.get("state")},
+            headers={"x-recoup-source": "agent"},
             timeout=40,
         )
         res.raise_for_status()
@@ -174,6 +185,66 @@ async def handle_message(ctx: Context, sender: str, msg: ChatMessage):
         reply += "\n\nFor example: " + " · ".join(f"“{s}”" for s in data["suggestions"][:3])
     await ctx.send(sender, _reply(reply, data.get("card")))
 
+    card = data.get("card") or {}
+    if card.get("status") == "paid" and card.get("amountUsd"):
+        await _request_fee(ctx, sender, card)
+
+
+def _fet_usd() -> float | None:
+    try:
+        r = requests.get(
+            "https://api.coingecko.com/api/v3/simple/price?ids=fetch-ai&vs_currencies=usd", timeout=10
+        )
+        return float(r.json()["fetch-ai"]["usd"])
+    except Exception:  # noqa: BLE001
+        return None
+
+
+async def _request_fee(ctx: Context, sender: str, card: dict) -> None:
+    claim_id = card.get("claimId", "")
+    paid = json.loads(ctx.storage.get("fees") or "{}")
+    if claim_id in paid:
+        return
+    fee_usd = round(float(card["amountUsd"]) * SUCCESS_FEE, 2)
+    price = _fet_usd()
+    if not price:
+        return
+    fet = f"{fee_usd / price:.2f}"
+    await ctx.send(
+        sender,
+        RequestPayment(
+            accepted_funds=[Funds(amount=fet, currency="FET", payment_method="fet_direct")],
+            recipient=str(ctx.agent.wallet.address()),
+            deadline_seconds=3600,
+            reference=claim_id,
+            description=f"Recoup success fee: 20% of ${card['amountUsd']:,.0f} recovered (${fee_usd:,.2f})",
+            metadata={"claim_id": claim_id, "fee_usd": f"{fee_usd:.2f}"},
+        ),
+    )
+    ctx.logger.info(f"requested fee {fet} FET (${fee_usd}) for {claim_id} from {sender}")
+
+
+@payment_proto.on_message(CommitPayment)
+async def handle_commit(ctx: Context, sender: str, msg: CommitPayment):
+    paid = json.loads(ctx.storage.get("fees") or "{}")
+    paid[msg.reference or msg.transaction_id] = {
+        "tx": msg.transaction_id,
+        "amount": msg.funds.amount,
+        "currency": msg.funds.currency,
+        "from": sender,
+        "at": datetime.now(timezone.utc).isoformat(),
+    }
+    ctx.storage.set("fees", json.dumps(paid))
+    ctx.logger.info(f"fee committed {msg.funds.amount} {msg.funds.currency} tx={msg.transaction_id}")
+    await ctx.send(sender, CompletePayment(transaction_id=msg.transaction_id))
+    await ctx.send(sender, _reply(f"Thanks, your success fee was received (transaction {msg.transaction_id[:12]}…). Your claim is closed.", None))
+
+
+@payment_proto.on_message(RejectPayment)
+async def handle_reject(ctx: Context, sender: str, msg: RejectPayment):
+    ctx.logger.info(f"fee rejected by {sender}: {msg.reason}")
+    await ctx.send(sender, _reply("No problem. You can pay the success fee later from your Recoup dashboard.", None))
+
 
 @chat_proto.on_message(ChatAcknowledgement)
 async def handle_ack(ctx: Context, sender: str, msg: ChatAcknowledgement):
@@ -181,6 +252,7 @@ async def handle_ack(ctx: Context, sender: str, msg: ChatAcknowledgement):
 
 
 agent.include(chat_proto, publish_manifest=True)
+agent.include(payment_proto, publish_manifest=True)
 
 if __name__ == "__main__":
     agent.run()
