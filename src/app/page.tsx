@@ -3,6 +3,7 @@ import Link from "next/link";
 import CheckBox from "@/components/CheckBox";
 import { ASI_ONE_URL, Mark, MENU_LINKS } from "@/components/brand";
 import Nav from "@/components/Nav";
+import BrandLogo from "@/components/BrandLogo";
 import PhoneDemo from "@/components/PhoneDemo";
 import StatsStrip from "@/components/StatsStrip";
 
@@ -25,7 +26,7 @@ export default function Home() {
         <section className="mx-auto grid min-h-[calc(100svh-104px)] max-w-[1040px] items-center gap-14 px-6 py-12 md:grid-cols-2 md:gap-6 md:py-6">
           <div className="flex flex-col items-center text-center">
             <h1 className=" text-[44px] leading-[1.05] font-semibold tracking-[-0.035em] text-balance text-ink md:text-[52px]">
-              AI that gets your money back
+              Get back the money you&apos;re owed
             </h1>
             <Link href="/chat" className="mt-8 inline-flex items-center gap-2 rounded-full bg-ink py-3 pr-5 pl-4 text-[15px] font-medium text-white transition hover:bg-emerald">
               <Mark size={18} className="text-white" />
@@ -50,16 +51,16 @@ export default function Home() {
             draft the claim and follow up until you&apos;re paid. Instead of a wall of text, you get a visual card you can act on.
           </p>
 
-          <Section n={1} title="Delayed and cancelled flights" icon={Plane}>
+          <Section n={1} title="Delayed and cancelled flights" icon={Plane} example={["Ryanair", "FR1234 · Dublin to Barcelona · 4h 12m late", "$270"]}>
             EU261 and UK261 give $270 to $650 per passenger for arrivals 3+ hours late or short-notice cancellations. Recoup pulls the flight record,
             measures the distance, checks whether the airline can claim extraordinary circumstances, and drafts a claim that cites the regulation and the
             court rulings airlines respect.
           </Section>
-          <Section n={2} title="Unpaid invoices" icon={Receipt}>
+          <Section n={2} title="Unpaid invoices" icon={Receipt} example={["Northwind Studio", "£1,800 invoice · 45 days overdue · interest + late fee", "$2,410"]}>
             For freelancers and small businesses. Recoup adds the statutory interest and fixed late fees the law already gives you, then runs a five-step
             reminder plan that ends with a formal letter before action. Clients pay faster when the numbers are exact.
           </Section>
-          <Section n={3} title="Subscription refunds" icon={Repeat}>
+          <Section n={3} title="Subscription refunds" icon={Repeat} example={["Adobe", "Creative Cloud · charged after cancelling", "$59.99"]}>
             Charged after you cancelled, or want out? Recoup knows the refund and cancellation rules for Netflix, Spotify, Amazon Prime, ChatGPT, Adobe,
             Apple, Hulu, Uber One, gyms and more, and writes a request for any other company too.
           </Section>
@@ -115,6 +116,7 @@ export default function Home() {
           <div className="flex flex-col gap-6">
             <Mark size={26} />
             <span className="text-[13px] text-black/70">© 2026 Recoup · <a href="https://fetch.ai" target="_blank" rel="noreferrer" className="hover:text-black">Powered by Fetch.ai</a></span>
+            <span className="max-w-[240px] text-[11px] leading-snug text-black/40">Brand names and logos belong to their owners. Recoup is not affiliated with them.</span>
           </div>
           <div className="grid grid-cols-2 gap-x-14 gap-y-4 text-[13px] text-black/60">
             {MENU_LINKS.map(([l, h]) => (
@@ -127,7 +129,8 @@ export default function Home() {
   );
 }
 
-function Section({ n, title, icon: Icon, children }: { n: number; title: string; icon: typeof Plane; children: React.ReactNode }) {
+function Section({ n, title, icon: Icon, example, children }: { n: number; title: string; icon: typeof Plane; example: [string, string, string]; children: React.ReactNode }) {
+  const [who, what, amount] = example;
   return (
     <section className="mt-12">
       <h3 className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] text-ink">
@@ -135,6 +138,19 @@ function Section({ n, title, icon: Icon, children }: { n: number; title: string;
         <Icon size={17} strokeWidth={1.8} className="text-emerald" />
       </h3>
       <p className="mt-3">{children}</p>
+      <div className="mt-5 flex items-center gap-3 rounded-2xl border border-black/[0.07] bg-white p-3 pr-4">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f4f4f1]">
+          <BrandLogo name={who} className="h-[52%] w-[52%]" />
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block text-[14px] font-semibold text-ink">{who}</span>
+          <span className="block truncate text-[12.5px] text-black/50">{what}</span>
+        </span>
+        <span className="text-right leading-tight">
+          <span className="block text-[17px] font-semibold tracking-[-0.02em] text-emerald">{amount}</span>
+          <span className="block text-[11px] text-black/40">owed</span>
+        </span>
+      </div>
       <Link href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription"][n])}`} className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-emerald hover:underline">
         Try it <ArrowRight size={14} />
       </Link>

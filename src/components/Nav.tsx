@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, Plane, Receipt, Repeat, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import AccountLink from "./AccountLink";
@@ -10,10 +10,10 @@ export { ASI_ONE_URL, Logo, Mark, MENU_LINKS } from "./brand";
 
 const q = (t: string) => `/chat?q=${encodeURIComponent(t)}`;
 
-export const RECOVER_LINKS: [string, string, string, string][] = [
-  ["Flight delays", "Up to $650 under EU261 and UK261", "/demo/plane.webp", q("My flight was delayed")],
-  ["Unpaid invoices", "Interest, late fees and demand letters", "/demo/invoice.webp", q("A client hasn't paid my invoice")],
-  ["Subscription refunds", "Netflix, Adobe, Spotify, Amazon and more", "/demo/card.webp", q("I was charged for a subscription after cancelling")],
+export const RECOVER_LINKS: [string, string, LucideIcon, string][] = [
+  ["Flight delays", "Up to $650 under EU261 and UK261", Plane, q("My flight was delayed")],
+  ["Unpaid invoices", "Interest, late fees and demand letters", Receipt, q("A client hasn't paid my invoice")],
+  ["Subscription refunds", "Netflix, Adobe, Spotify, Amazon and more", Repeat, q("I was charged for a subscription after cancelling")],
 ];
 
 const HOW_LINKS: [string, string, string][] = [
@@ -66,10 +66,9 @@ export default function Nav() {
               <div className={panel}>
                 {APP_LINKS.map(([label, sub, href]) => <TextItem key={label} label={label} sub={sub} href={href} />)}
                 <div className="mx-3 mt-2 mb-1 border-t border-black/[0.06] pt-3 text-[11px] font-medium tracking-wide text-black/40 uppercase">What we recover</div>
-                {RECOVER_LINKS.map(([label, sub, img, href]) => (
+                {RECOVER_LINKS.map(([label, sub, Icon, href]) => (
                   <Link key={label} href={href} className="flex items-center gap-3 rounded-xl p-2.5 hover:bg-black/[0.04]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={img} alt="" className="h-10 w-10 rounded-lg bg-[#f4f5f2] object-contain p-1" />
+                    <span className="grid h-10 w-10 place-items-center rounded-lg bg-[#f4f4f1] text-emerald"><Icon size={18} strokeWidth={1.6} /></span>
                     <span>
                       <span className="block text-[14px] font-medium text-ink">{label}</span>
                       <span className="block text-[12px] text-black/50">{sub}</span>
@@ -109,10 +108,9 @@ export default function Nav() {
                 {label}
               </Link>
             ))}
-            {RECOVER_LINKS.map(([label, , img, href]) => (
+            {RECOVER_LINKS.map(([label, , Icon, href]) => (
               <Link key={label} href={href} onClick={close} className="flex w-fit items-center gap-3 text-[17px] font-medium tracking-[-0.01em] text-black/85">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img} alt="" className="h-8 w-8 rounded-md bg-[#f4f5f2] object-contain p-0.5" />
+                <span className="grid h-8 w-8 place-items-center rounded-md bg-[#f4f4f1] text-emerald"><Icon size={16} strokeWidth={1.6} /></span>
                 {label}
               </Link>
             ))}

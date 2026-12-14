@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import type { ClaimAction, ClaimCard } from "@/lib/engine/types";
+import BrandLogo, { logoFor } from "./BrandLogo";
 
 const TYPE_META = {
   flight: { icon: Plane, label: "Flight compensation", found: "What I checked" },
@@ -34,25 +35,9 @@ const EVIDENCE_ICONS: [RegExp, LucideIcon][] = [
 ];
 
 const STEP_ICONS: Record<string, LucideIcon> = { Check: Search, Draft: PenLine, File: Send, "Follow up": Bell, Paid: Wallet };
-const TINTS = ["from-[#e9f6ef] to-[#d6efe2]", "from-[#f4f1ea] to-[#e9e3d6]", "from-[#eef2f7] to-[#dfe6ef]"];
 
 const iconFor = (label: string) => EVIDENCE_ICONS.find(([re]) => re.test(label))?.[1] ?? FileText;
 
-const EVIDENCE_IMAGES: [RegExp, string][] = [
-  [/escalat/i, "court"],
-  [/flight|airline|carrier/i, "plane"],
-  [/route|from|to\b|distance/i, "globe"],
-  [/delay|time/i, "clock"],
-  [/date|charged|due|window|days/i, "calendar"],
-  [/interest/i, "coins"],
-  [/fee|compensation|cost/i, "receipt"],
-  [/amount|principal|total|invoice/i, "invoice"],
-  [/merchant|service|charge/i, "card"],
-  [/channel|contact|support/i, "chat"],
-  [/odds|chance/i, "thumbs"],
-  [/law|basis|jurisdiction|court/i, "court"],
-];
-const imageFor = (label: string) => EVIDENCE_IMAGES.find(([re]) => re.test(label))?.[1];
 
 export function StatusSteps({ steps }: { steps: ClaimCard["steps"] }) {
   const current = steps.findIndex((x) => !x.done);
@@ -137,18 +122,13 @@ export default function ClaimCardView({
         <div className="mt-5">
           <h4 className="px-5 text-[14px] font-semibold tracking-[-0.01em]">{meta.found}</h4>
           <div className="no-scrollbar mt-2.5 flex gap-2.5 overflow-x-auto px-5 pb-1">
-            {card.evidence.map((e, k) => {
+            {card.evidence.map((e) => {
               const EIcon = iconFor(e.label);
-              const photo = imageFor(e.label);
+              const brand = /^(flight|merchant)$/i.test(e.label) ? (logoFor(e.value, card.recipient) ? e.value.split(" · ").at(-1)! : e.label === "Merchant" ? e.value : null) : null;
               return (
                 <div key={e.label + e.value} className="w-[104px] shrink-0">
-                  <div className={`grid aspect-square place-items-center overflow-hidden rounded-2xl ${photo ? "bg-[#f5f5f3]" : `bg-gradient-to-br ${TINTS[k % TINTS.length]}`}`}>
-                    {photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={`/demo/${photo}.webp`} alt="" className="h-[86%] w-[86%] object-contain mix-blend-multiply" />
-                    ) : (
-                      <EIcon size={30} strokeWidth={1.4} className="text-black/65" />
-                    )}
+                  <div className={`grid aspect-square place-items-center overflow-hidden rounded-2xl ${brand ? "bg-white ring-1 ring-black/[0.07]" : "bg-[#f4f4f1]"}`}>
+                    {brand ? <BrandLogo name={logoFor(brand) ? brand : card.recipient ?? brand} className="h-[44%] w-[44%]" /> : <EIcon size={28} strokeWidth={1.4} className="text-black/60" />}
                   </div>
                   <div className="mt-1.5 line-clamp-2 text-center text-[12px] leading-tight font-semibold">{e.value}</div>
                   <div className="text-center text-[11px] leading-tight text-black/45">{e.label}</div>
@@ -174,8 +154,9 @@ export default function ClaimCardView({
         <div className="mx-5 mt-4 rounded-2xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_8px_20px_-12px_rgba(0,0,0,0.15)]">
           <div className="flex items-center justify-between px-4 py-3">
             <button onClick={() => setShowLetter((v) => !v)} className="flex items-center gap-2.5 text-left">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/demo/pen.webp" alt="" className="h-10 w-10 rounded-xl bg-[#f5f5f3] object-contain p-0.5 mix-blend-multiply" />
+              <span className={`grid h-10 w-10 place-items-center rounded-xl ${logoFor(card.recipient) ? "bg-white ring-1 ring-black/[0.07]" : "bg-[#f4f4f1] text-black/60"}`}>
+                {logoFor(card.recipient) ? <BrandLogo name={card.recipient!} className="h-5 w-5" /> : <PenLine size={18} strokeWidth={1.5} />}
+              </span>
               <span>
                 <span className="block text-[13px] font-semibold">Letter to {card.recipient?.replace(/^Your /, "your ")}</span>
                 <span className="block text-[11px] text-black/45">{showLetter ? "Tap to hide" : "Tap to read"}</span>

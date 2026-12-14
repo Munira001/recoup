@@ -1,6 +1,10 @@
 "use client";
 
-import { Bookmark, CalendarDays, Keyboard, Mic, Plus } from "lucide-react";
+import {
+  Bell, Bookmark, CalendarDays, Clock, FileText, Gauge, Keyboard, Landmark, MapPin, MessageSquare, Mic, PenLine, Percent, Plane,
+  Plus, Receipt, Scale, Send, Wallet, type LucideIcon,
+} from "lucide-react";
+import BrandLogo from "./BrandLogo";
 import { useEffect, useRef, useState } from "react";
 
 interface Tile { img: string; title: string; sub: string }
@@ -17,19 +21,22 @@ interface Scene {
   steps: Step[];
 }
 
-const img = (n: string) => `/demo/${n}.webp`;
+const ICONS: Record<string, LucideIcon> = {
+  plane: Plane, clock: Clock, globe: MapPin, gavel: Scale, invoice: FileText, coins: Percent, receipt: Receipt, court: Landmark,
+  calendar: CalendarDays, thumbs: Gauge, chat: MessageSquare, pen: PenLine, send: Send, bell: Bell, wallet: Wallet,
+};
 
 export const SCENES: Scene[] = [
   {
     chip: "Delayed flight",
-    chipImg: "plane",
+    chipImg: "logo:Ryanair",
     prompt: "My Ryanair flight from Dublin to Barcelona on Nov 3 was 4 hours late",
     reply: "Good news. That flight qualifies.",
     amount: "$270",
     amountNote: "€250 under EU261 · claim by Nov 2032",
     tilesTitle: "What I checked",
     tiles: [
-      { img: "plane", title: "FR1234", sub: "Ryanair" },
+      { img: "logo:Ryanair", title: "FR1234", sub: "Ryanair" },
       { img: "clock", title: "4h 12m", sub: "Arrival delay" },
       { img: "globe", title: "1,485 km", sub: "DUB → BCN" },
       { img: "gavel", title: "EU261", sub: "Article 7" },
@@ -64,14 +71,14 @@ export const SCENES: Scene[] = [
   },
   {
     chip: "Adobe refund",
-    chipImg: "card",
+    chipImg: "logo:Adobe",
     prompt: "Adobe charged me $59.99 after I cancelled",
     reply: "Let's get that back.",
     amount: "$59.99",
     amountNote: "Adobe refunds within 14 days · high odds",
     tilesTitle: "Your refund playbook",
     tiles: [
-      { img: "card", title: "$59.99", sub: "Adobe charge" },
+      { img: "logo:Adobe", title: "$59.99", sub: "Adobe charge" },
       { img: "calendar", title: "14 days", sub: "Refund window" },
       { img: "thumbs", title: "High", sub: "Success odds" },
       { img: "chat", title: "Live chat", sub: "Best channel" },
@@ -116,9 +123,10 @@ function Typed({ text }: { text: string }) {
   );
 }
 
-function Photo({ name, className = "" }: { name: string; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={img(name)} alt="" draggable={false} className={`object-contain mix-blend-multiply ${className}`} />;
+function Glyph({ name, size = 22, className = "" }: { name: string; size?: number; className?: string }) {
+  if (name.startsWith("logo:")) return <BrandLogo name={name.slice(5)} className={className || "h-[46%] w-[46%]"} />;
+  const Icon = ICONS[name] ?? FileText;
+  return <Icon size={size} strokeWidth={1.5} className={className || "text-black/70"} />;
 }
 
 function Answer({ s }: { s: Scene }) {
@@ -134,8 +142,8 @@ function Answer({ s }: { s: Scene }) {
       <div className="-mx-4 mt-2 flex gap-2 overflow-hidden px-4">
         {s.tiles.map((t, k) => (
           <div key={t.title} className="animate-rise w-[78px] shrink-0" style={{ animationDelay: `${0.32 + k * 0.08}s` }}>
-            <div className="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-[#f5f5f3]">
-              <Photo name={t.img} className="h-[86%] w-[86%]" />
+            <div className={`grid aspect-square place-items-center overflow-hidden rounded-2xl ${t.img.startsWith("logo:") ? "bg-white ring-1 ring-black/[0.07]" : "bg-[#f4f4f1]"}`}>
+              <Glyph name={t.img} />
             </div>
             <div className="mt-1.5 text-center text-[10.5px] leading-tight font-semibold">{t.title}</div>
             <div className="text-center text-[9.5px] leading-tight text-black/45">{t.sub}</div>
@@ -150,8 +158,8 @@ function Answer({ s }: { s: Scene }) {
             <div key={st.title} className="flex flex-1 items-center last:flex-none">
               <div className="flex flex-col items-center gap-1">
                 <span className={`text-[9px] ${k === 0 ? "text-black" : "text-black/35"}`}>{k + 1}</span>
-                <span className={`h-5 w-5 overflow-hidden rounded-full ${k === 0 ? "" : "opacity-40 grayscale"}`}>
-                  <Photo name={st.img} className="h-full w-full" />
+                <span className={`grid h-5 w-5 place-items-center rounded-full ${k === 0 ? "bg-emerald text-white" : "bg-black/[0.05] text-black/35"}`}>
+                  <Glyph name={st.img} size={11} className="text-current" />
                 </span>
               </div>
               {k < s.steps.length - 1 && <span className="mx-1.5 mt-3 h-px flex-1 bg-black/10" />}
@@ -161,8 +169,8 @@ function Answer({ s }: { s: Scene }) {
         <div className="-mx-4 mt-3 flex gap-2 overflow-hidden px-4">
           {s.steps.map((st, k) => (
             <div key={st.title} className="animate-rise w-[150px] shrink-0 rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_6px_18px_-8px_rgba(0,0,0,0.12)]" style={{ animationDelay: `${0.7 + k * 0.1}s` }}>
-              <div className="grid h-14 w-full place-items-center overflow-hidden rounded-xl bg-[#f5f5f3]">
-                <Photo name={st.img} className="h-[90%]" />
+              <div className="grid h-14 w-full place-items-center overflow-hidden rounded-xl bg-[#f4f4f1]">
+                <Glyph name={st.img} size={20} />
               </div>
               <div className="mt-2 text-[11.5px] font-semibold">{st.title}</div>
               <div className="text-[10px] text-black/55">{st.meta}</div>
@@ -194,8 +202,7 @@ export function Screen({ s, phase, chrome = true }: { s: Scene; phase: Phase; ch
       {chrome && <ScreenChrome />}
 
       <div className="absolute inset-x-0 top-[50px] z-20 flex items-center justify-between px-5 py-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={img("avatar")} alt="" className="h-8 w-8 rounded-full object-cover" />
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-mint/30 text-[12px] font-semibold text-emerald">SK</span>
         <div className="flex gap-3.5 text-black/70">
           <Bookmark size={17} strokeWidth={1.7} />
           <CalendarDays size={17} strokeWidth={1.7} />
@@ -306,7 +313,9 @@ export default function PhoneDemo() {
                 k === i ? "bg-white text-black shadow-[0_1px_2px_rgba(0,0,0,0.06),0_6px_16px_-6px_rgba(0,0,0,0.15)]" : "text-black/40"
               }`}
             >
-              <Photo name={sc.chipImg} className={`h-5 w-5 ${k === i ? "" : "opacity-50 grayscale"}`} />
+              <span className={`grid h-5 w-5 place-items-center ${k === i ? "" : "opacity-50 grayscale"}`}>
+                <Glyph name={sc.chipImg} size={15} className={sc.chipImg.startsWith("logo:") ? "h-4 w-4" : "text-black/70"} />
+              </span>
               {sc.chip}
             </button>
           ))}
