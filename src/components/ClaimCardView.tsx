@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   Bell, Building2, CalendarDays, Check, Clock, Copy, Database, FileText, Gauge, Banknote, MapPin, MessageSquare,
   PenLine, Percent, Plane, Receipt, Repeat, Ruler, Scale, Search, Send, Store, User, Wallet, type LucideIcon,
+  Share2,
 } from "lucide-react";
 import { useState } from "react";
 import type { ClaimAction, ClaimCard } from "@/lib/engine/types";
@@ -85,6 +86,21 @@ export default function ClaimCardView({
   compact?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const [shared, setShared] = useState(false);
+  const canShare = !compact && (card.amountUsd ?? 0) > 0 && card.status !== "not_eligible";
+  async function share() {
+    const q = new URLSearchParams({ a: String(Math.round(card.amountUsd ?? 0)), k: card.type, s: card.status === "paid" ? "paid" : "found" });
+    const url = `${window.location.origin}/win?${q}`;
+    const text = card.status === "paid" ? "Recoup got me my money back. Check what you're owed:" : "Recoup found money I'm owed. Check yours:";
+    try {
+      if (navigator.share) await navigator.share({ title: "Recoup", text, url });
+      else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setShared(true);
+        setTimeout(() => setShared(false), 2000);
+      }
+    } catch {}
+  }
   const [showLetter, setShowLetter] = useState(true);
   const meta = TYPE_META[card.type];
   const Icon = meta.icon;
@@ -195,6 +211,11 @@ export default function ClaimCardView({
               </button>
             ))}
           </div>
+        )}
+        {canShare && (
+          <button onClick={share} className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-emerald hover:underline">
+            <Share2 size={13} /> {shared ? "Link copied" : card.status === "paid" ? "Share your win" : "Share what Recoup found"}
+          </button>
         )}
         {onAction && card.status === "drafted" && (
           <p className="mt-3 text-[11.5px] leading-snug text-black/45">
