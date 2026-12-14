@@ -31,3 +31,14 @@ export function saveClaim(card: ClaimCard) {
 export function removeClaim(id: string) {
   localStorage.setItem(KEY, JSON.stringify(loadClaims().filter((c) => c.card.claimId !== id)));
 }
+
+export function mergeClaims(remote: StoredClaim[]) {
+  const byId = new Map(loadClaims().map((c) => [c.card.claimId, c]));
+  for (const r of remote) {
+    const l = byId.get(r.card.claimId);
+    if (!l || r.updatedAt > l.updatedAt) byId.set(r.card.claimId, r);
+  }
+  const all = [...byId.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  localStorage.setItem(KEY, JSON.stringify(all));
+  return all;
+}

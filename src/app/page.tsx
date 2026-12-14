@@ -4,6 +4,7 @@ import CheckBox from "@/components/CheckBox";
 import { ASI_ONE_URL, Mark, MENU_LINKS } from "@/components/brand";
 import Nav from "@/components/Nav";
 import PhoneDemo from "@/components/PhoneDemo";
+import StatsStrip from "@/components/StatsStrip";
 
 const FAQ: [string, string][] = [
   ["Is it really free to check?", "Yes. Checking a claim, seeing the amount and getting the drafted letter costs nothing. Recoup only charges 20% of what you actually recover."],
@@ -14,7 +15,7 @@ const FAQ: [string, string][] = [
 
 export default function Home() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       <Link href="/chat" className="block py-2.5 text-center text-[13px] font-medium text-black/80">
         <span className="underline underline-offset-2">Check your flight, invoice or refund free in 30 seconds</span> →
       </Link>
@@ -38,6 +39,7 @@ export default function Home() {
         </section>
 
         <article id="introducing" className="mx-auto max-w-[560px] scroll-mt-20 px-6 pt-10 pb-24 text-[16px] leading-[1.65] text-black/80">
+          <StatsStrip />
           <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Introducing Recoup</h2>
           <p className="mt-6">
             Airlines owe you up to $650 for a late flight. Clients owe you interest when they pay late. Merchants refund charges you never meant to pay.

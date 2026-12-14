@@ -5,6 +5,8 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  icons: { apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Recoup", statusBarStyle: "default" },
   title: "Recoup: get your money back",
   description:
     "Recoup's AI agents recover money you're owed: delayed flight compensation, unpaid invoices and subscription refunds. Free to check, no win no fee.",

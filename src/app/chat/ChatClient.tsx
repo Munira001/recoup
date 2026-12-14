@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import ClaimCardView from "@/components/ClaimCardView";
 import { Logo, Mark } from "@/components/Nav";
 import { saveClaim } from "@/components/claimsStore";
+import { authHeaders } from "@/lib/supabaseBrowser";
 import type { ChatTurn, ClaimAction, ClaimCard, EngineResponse, EngineState } from "@/lib/engine/types";
 
 interface Msg {
@@ -45,7 +46,7 @@ export default function ChatClient() {
       try {
         const res = await fetch("/api/engine", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(await authHeaders()) },
           body: JSON.stringify({ message: text, history, state }),
         });
         const data: EngineResponse = await res.json();

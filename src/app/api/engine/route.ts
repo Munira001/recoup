@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordClaim, userFromRequest } from "@/lib/db";
 import { runEngine, type EngineRequest } from "@/lib/engine";
 
 export const runtime = "nodejs";
@@ -18,5 +19,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "message too long" }, { status: 413 });
   }
   const res = await runEngine(body);
+  if (res.card) {
+    const source = req.headers.get("x-recoup-source") === "agent" ? "agent" : "web";
+    await recordClaim(res.card, await userFromRequest(req), source).catch(() => {});
+  }
   return NextResponse.json(res);
 }

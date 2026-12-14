@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import ClaimCardView, { StatusSteps } from "@/components/ClaimCardView";
 import Nav from "@/components/Nav";
-import { loadClaims, removeClaim, type StoredClaim } from "@/components/claimsStore";
+import { loadClaims, mergeClaims, removeClaim, type StoredClaim } from "@/components/claimsStore";
+import { authHeaders, useSession } from "@/lib/supabaseBrowser";
 
 const STATUS_LABEL: Record<string, string> = {
   needs_info: "Needs info", eligible: "Eligible", not_eligible: "Not eligible",
@@ -17,7 +18,19 @@ const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 export default function DashboardClient() {
   const [claims, setClaims] = useState<StoredClaim[]>([]);
   const [open, setOpen] = useState<string | null>(null);
+  const { session, ready, enabled } = useSession();
   useEffect(() => setClaims(loadClaims()), []);
+  useEffect(() => {
+    if (!session) return;
+    (async () => {
+      const res = await fetch("/api/claims", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+        body: JSON.stringify({ ids: loadClaims().map((c) => c.card.claimId) }),
+      });
+      if (res.ok) setClaims(mergeClaims((await res.json()).claims ?? []));
+    })().catch(() => {});
+  }, [session]);
 
   const live = claims.filter((c) => c.card.status !== "not_eligible");
   const identified = live.reduce((s, c) => s + (c.card.amountUsd ?? 0), 0);
@@ -34,6 +47,11 @@ export default function DashboardClient() {
           <div>
             <h1 className="text-[40px] font-semibold tracking-[-0.035em]">My claims</h1>
             <p className="mt-2 text-black/50">Everything Recoup is chasing for you.</p>
+            {ready && enabled && (
+              <p className="mt-1 text-[13px] text-black/45">
+                {session ? `Synced to ${session.user.email}` : <><Link href="/signin" className="font-medium text-emerald">Sign in</Link> to keep these claims on every device.</>}
+              </p>
+            )}
           </div>
           <Link href="/chat" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald">
             <Plus size={15} /> New claim
@@ -74,7 +92,11 @@ export default function DashboardClient() {
                 <div className="space-y-3 px-5 pb-5">
                   <ClaimCardView card={card} />
                   <button
-                    onClick={() => { removeClaim(card.claimId); setClaims(loadClaims()); }}
+                    onClick={async () => {
+                      removeClaim(card.claimId);
+                      setClaims(loadClaims());
+                      if (session) fetch(`/api/claims?id=${encodeURIComponent(card.claimId)}`, { method: "DELETE", headers: await authHeaders() }).catch(() => {});
+                    }}
                     className="inline-flex items-center gap-1.5 text-xs text-black/45 hover:text-red-600"
                   >
                     <Trash2 size={13} /> Delete claim
