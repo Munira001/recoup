@@ -21,7 +21,7 @@ export async function userFromRequest(req: Request): Promise<string | null> {
   return data.user?.id ?? null;
 }
 
-export async function recordClaim(card: ClaimCard, userId: string | null, source: string) {
+export async function recordClaim(card: ClaimCard, userId: string | null, source: string, email?: string) {
   const client = db();
   if (!client) return;
   const row: Record<string, unknown> = {
@@ -35,6 +35,11 @@ export async function recordClaim(card: ClaimCard, userId: string | null, source
     updated_at: new Date().toISOString(),
   };
   if (userId) row.user_id = userId;
+  if (email) row.email = email;
+  if (card.status === "filed") {
+    const { data } = await client.from("claims").select("follow_up_on").eq("id", card.claimId).maybeSingle();
+    if (!data?.follow_up_on) row.follow_up_on = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  }
   const { error } = await client.from("claims").upsert(row, { onConflict: "id" });
   if (error) console.error("recordClaim", error.message);
 }
@@ -83,4 +88,35 @@ export async function deleteClaim(userId: string, id: string) {
   const client = db();
   if (!client) return;
   await client.from("claims").delete().eq("id", id).eq("user_id", userId);
+}
+
+export interface DueFollowUp {
+  id: string;
+  email: string;
+  card: ClaimCard;
+  follow_ups_sent: number;
+}
+
+export async function dueFollowUps(): Promise<DueFollowUp[]> {
+  const client = db();
+  if (!client) return [];
+  const today = new Date().toISOString().slice(0, 10);
+  const { data } = await client
+    .from("claims")
+    .select("id, email, card, follow_ups_sent")
+    .eq("status", "filed")
+    .not("email", "is", null)
+    .lte("follow_up_on", today)
+    .lt("follow_ups_sent", 3)
+    .limit(100);
+  return (data ?? []) as DueFollowUp[];
+}
+
+export async function markFollowUpSent(id: string, sent: number) {
+  const client = db();
+  if (!client) return;
+  await client
+    .from("claims")
+    .update({ follow_ups_sent: sent + 1, follow_up_on: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) })
+    .eq("id", id);
 }

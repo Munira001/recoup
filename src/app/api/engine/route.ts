@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const res = await runEngine(body);
   if (res.card) {
     const source = req.headers.get("x-recoup-source") === "agent" ? "agent" : "web";
-    await recordClaim(res.card, await userFromRequest(req), source).catch(() => {});
+    await recordClaim(res.card, await userFromRequest(req), source, res.state?.fields?.email).catch(() => {});
   }
   return NextResponse.json(res);
 }
