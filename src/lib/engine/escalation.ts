@@ -1,0 +1,121 @@
+import { findAirport } from "./airports";
+import { assessInvoice } from "./invoice";
+import { invoiceLetter } from "./letters";
+import { resolveMerchant } from "./subscriptions";
+import { formatMoney, type ClaimCard, type EvidenceItem } from "./types";
+
+export interface Escalation {
+  title: string;
+  recipient: string;
+  letter: string;
+  howTo: string;
+  evidence: EvidenceItem[];
+}
+
+const sign = (name?: string) => `Kind regards,\n${name || "[Your name]"}`;
+
+const FLIGHT_BODIES: Record<string, [string, string]> = {
+  GB: ["the airline's approved ADR scheme (AviationADR or CEDR), or the CAA if the airline isn't a member", "Search \"CAA resolve your complaint\" to find which ADR scheme the airline belongs to, and submit there."],
+  IE: ["the Commission for Aviation Regulation (CAR)", "Submit it through the complaint form on aviationreg.ie."],
+  ES: ["AESA, Spain's aviation safety agency", "Submit it through the passenger complaint form on seguridadaerea.gob.es."],
+  FR: ["the DGAC, France's civil aviation authority", "Submit it through the passenger complaint form on ecologie.gouv.fr (DGAC)."],
+  DE: ["söp, Germany's transport conciliation body", "Submit it through the online form on soep-online.de. It's free for passengers."],
+  IT: ["ENAC, Italy's civil aviation authority", "Submit it through the passenger rights form on enac.gov.it."],
+  NL: ["the ILT, the Dutch transport inspectorate", "Submit it through the passenger rights form on ilent.nl."],
+  PT: ["ANAC, Portugal's civil aviation authority", "Submit it through the complaints portal on anac.pt."],
+  BE: ["the FPS Mobility and Transport passenger rights service", "Submit it through the complaint form on mobilit.belgium.be."],
+};
+
+function refusedPhrase(f: Record<string, string>, who: string) {
+  return f.escalationReason === "refused" ? `${who} rejected my claim` : `${who} has not responded within 14 days`;
+}
+
+export function buildEscalation(card: ClaimCard, f: Record<string, string>): Escalation {
+  const sent = f.sentAt ? ` on ${f.sentAt.slice(0, 10)}` : "";
+  if (card.type === "flight") {
+    const country = findAirport(f.from)?.country ?? "";
+    const [body, howTo] = FLIGHT_BODIES[country] ?? [
+      "the national enforcement body for air passenger rights",
+      "Find the enforcement body for the departure country on the European Commission's air passenger rights page and submit it there.",
+    ];
+    const airline = f.airline ?? "the airline";
+    const what = f.cancelled === "true" ? "was cancelled" : `arrived ${(Number(f.delayMinutes) / 60).toFixed(1)} hours late`;
+    const letter = `Subject: Complaint: ${airline} refused compensation for flight ${f.flightNumber} on ${f.date}
+
+Dear Sir or Madam,
+
+I am asking you to review my claim against ${airline}. Flight ${f.flightNumber} from ${f.fromCity ?? f.from} to ${f.toCity ?? f.to} on ${f.date}${f.bookingRef ? ` (booking reference ${f.bookingRef})` : ""} ${what}.
+
+I claimed ${card.amountLocal ?? "the fixed compensation"} from ${airline}${sent} under ${card.legalBasis?.split(":")[0] ?? "Regulation (EC) No 261/2004"}. ${refusedPhrase(f, airline)}, and no evidence of extraordinary circumstances has been provided.
+
+Please investigate and require ${airline} to pay the compensation owed. I've attached my booking confirmation, boarding pass and my original claim.
+
+${sign(f.name)}`;
+    return {
+      title: `Escalated: ${card.amountLocal ?? "compensation"} from ${airline}`,
+      recipient: body.replace(/^the /, "").replace(/^./, (c) => c.toUpperCase()),
+      letter,
+      howTo: `${howTo} If that fails too, you can claim through the small-claims court (EU: European Small Claims Procedure, up to €5,000; UK: Money Claim Online).`,
+      evidence: [{ label: "Escalation", value: body.replace(/^the /, "") }],
+    };
+  }
+
+  if (card.type === "invoice") {
+    const currency = f.currency || "USD";
+    const jurisdiction = (f.jurisdiction as "UK" | "EU" | "US") || (currency === "GBP" ? "UK" : currency === "EUR" ? "EU" : "US");
+    const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
+    const client = f.client || "[Client name]";
+    if (card.letter?.startsWith("Subject: Payment reminder")) {
+      return {
+        title: `Final demand: ${formatMoney(a.total, a.currency)} from ${f.client || "your client"}`,
+        recipient: f.client || "Client",
+        letter: invoiceLetter(f, { ...a, daysOverdue: Math.max(a.daysOverdue, 1) }, "demand"),
+        howTo: "Email this formal demand to your client. It adds statutory interest and recovery costs and gives 14 days to pay.",
+        evidence: [{ label: "Escalation", value: "Formal demand with interest" }],
+      };
+    }
+    const court = { UK: "Money Claim Online (small claims track up to £10,000)", EU: "the European Small Claims Procedure (cross-border, up to €5,000) or your national small-claims court", US: "the small-claims court in your client's county (limits are $5,000 to $25,000 depending on the state)" }[jurisdiction];
+    const inv = f.invoiceNumber ? `invoice ${f.invoiceNumber}` : "my invoice";
+    const letter = `Subject: Letter before court action: ${inv}
+
+Dear ${client},
+
+Despite my formal demand${sent}, ${inv} remains unpaid. The amount now due is ${formatMoney(a.total, a.currency)}${a.interest + a.fixedFee > 0 ? `, including statutory interest and recovery costs (${a.legalBasis})` : ""}.
+
+If I do not receive full payment within 14 days of this letter, I will file a claim through ${court} without further notice. I will also seek court fees${a.interest > 0 ? " and further interest" : ""}.
+
+If you dispute any part of this debt, please tell me in writing within 14 days with your reasons.
+
+${sign(f.name)}`;
+    return {
+      title: `Court notice: ${formatMoney(a.total, a.currency)} from ${f.client || "your client"}`,
+      recipient: f.client || "Client",
+      letter,
+      howTo: `Email this to your client and keep proof of sending. If they still don't pay after 14 days, file at ${court}.`,
+      evidence: [{ label: "Escalation", value: "Small-claims court notice" }],
+    };
+  }
+
+  const m = resolveMerchant(f);
+  const merchant = m?.name ?? card.recipient ?? "the merchant";
+  const store = m?.id === "apple" ? "Apple" : m?.id === "google" ? "Google Play" : null;
+  const amount = card.amountLocal ?? "the charge";
+  const letter = `Subject: Card dispute: ${merchant} charge of ${amount}${f.chargeDate ? ` on ${f.chargeDate}` : ""}
+
+Hello,
+
+I'm disputing a charge of ${amount} from ${merchant}${f.chargeDate ? ` dated ${f.chargeDate}` : ""} on my card ending [last 4 digits].
+
+Reason: ${f.reason || "the subscription renewed without my authorization and I have not used it since"}. I asked ${merchant} for a refund${sent} and ${f.escalationReason === "refused" ? "they refused" : "they have not responded within 14 days"}.
+
+Please open a chargeback for a cancelled or unauthorized recurring transaction and block future charges from this merchant. If this is a credit card, I'm also exercising my billing-error rights under the Fair Credit Billing Act where it applies. I've attached my refund request and any cancellation confirmation.
+
+${sign(f.name)}`;
+  return {
+    title: `Dispute ${amount} with your bank`,
+    recipient: "Your bank or card issuer",
+    letter,
+    howTo: `${store ? `First request a refund through ${store === "Apple" ? "reportaproblem.apple.com" : "your Google Play order history"}, since ${store} billed you. If that fails, open your banking app` : "Open your banking app"} → the ${merchant} transaction → Dispute or Report a problem, and paste this letter. Do it within 60 days of the statement date. Most banks decide within 30 to 90 days.`,
+    evidence: [{ label: "Escalation", value: "Card chargeback" }],
+  };
+}

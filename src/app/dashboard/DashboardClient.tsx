@@ -83,7 +83,7 @@ export default function DashboardClient() {
               <button onClick={() => setOpen(open === card.claimId ? null : card.claimId)} className="grid w-full grid-cols-[1fr_auto] items-center gap-4 p-5 text-left md:grid-cols-[1.4fr_1fr_auto]">
                 <div>
                   <div className="font-semibold tracking-tight">{card.title}</div>
-                  <div className="mt-0.5 text-xs text-black/45">{card.claimId} · {card.status === "filed" && card.submittedBy === "you" ? "Claim pack sent to you" : STATUS_LABEL[card.status]} · updated {new Date(updatedAt).toLocaleDateString()}</div>
+                  <div className="mt-0.5 text-xs text-black/45">{card.claimId} · {card.status === "filed" && card.escalated ? "Escalated" : card.status === "filed" && card.submittedBy === "you" ? "Claim pack sent to you" : STATUS_LABEL[card.status]} · updated {new Date(updatedAt).toLocaleDateString()}</div>
                 </div>
                 <div className="hidden md:block">{card.status !== "not_eligible" && <StatusSteps steps={card.steps} />}</div>
                 <span className="text-xs text-black/40">{card.deadline ? `Due ${card.deadline}` : ""}</span>

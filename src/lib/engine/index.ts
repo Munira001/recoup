@@ -2,6 +2,7 @@ import { AIRPORTS, findAirport } from "./airports";
 import { assessFlight, carrierName } from "./eu261";
 import { lookupFlight } from "./flightData";
 import { canEmailThirdParties, emailConfigured, sendEmail } from "../email";
+import { buildEscalation } from "./escalation";
 import { assessInvoice } from "./invoice";
 import { flightLetter, invoiceLetter, subscriptionLetter } from "./letters";
 import { complete, llmEnabled, parseJsonLoose } from "./llm";
@@ -158,6 +159,7 @@ function card(
   if (status === "eligible") actions.push({ label: "Draft my claim letter", primary: true, selection: sel("draft_letter") });
   if (status === "drafted") actions.push({ label: canEmailThirdParties() ? (type === "flight" ? "File with the airline" : "Send it") : "Email me the claim pack", primary: true, selection: sel("file_claim") });
   if (status === "filed") actions.push({ label: "I got paid", primary: true, selection: sel("mark_paid") });
+  if (status === "filed" && !data.escalated) actions.push({ label: "They refused or didn't reply", selection: sel("escalate") });
   actions.push({ label: "Start a new claim", selection: sel("new_claim") });
   const c: ClaimCard = {
     title: "", subtitle: "", amountUsd: null, amountLocal: null, legalBasis: null, deadline: null,
@@ -165,6 +167,7 @@ function card(
     ...data,
     claimId, type, status, steps: steps(status), actions,
   };
+  if (c.escalated && status === "filed") c.steps[3].done = true;
   state.card = c;
   return c;
 }
@@ -342,7 +345,7 @@ function parseSelection(message: string): Record<string, string> | null {
     try {
       const d = JSON.parse(s);
       if (d && typeof d === "object" && typeof d.action === "string") {
-        const alias: Record<string, string> = { draft: "draft_letter", file: "file_claim", paid: "mark_paid", new: "new_claim" };
+        const alias: Record<string, string> = { draft: "draft_letter", file: "file_claim", paid: "mark_paid", new: "new_claim", refused: "escalate" };
         return { ...d, action: alias[d.action] ?? d.action };
       }
     } catch {}
@@ -350,6 +353,7 @@ function parseSelection(message: string): Record<string, string> | null {
   const t = s.toLowerCase();
   if (/\b(draft|write)\b.*\b(letter|claim|request|email)\b/.test(t) || t === "yes" || t === "yes please") return { action: "draft_letter" };
   if (/\b(file|send)\b.*\b(it|claim|airline|letter|now)\b/.test(t)) return { action: "file_claim" };
+  if (/\b(refused|rejected|denied|declined|said no|turned (me|it|us) down|no (reply|response|answer)|(didn'?t|did not|haven'?t|have not|hasn'?t|has not|won'?t|will not) (reply|respond|answer|refund|pay)|ignor(ed|ing)|escalate)\b/.test(t)) return { action: "escalate", reason: /\b(refused|rejected|denied|declined|said no|turned|won'?t|will not)\b/.test(t) ? "refused" : "no_reply" };
   if (/\b(got paid|(was|been|they|airline|client|merchant|it|has|have) paid|paid (me|us|out|in full)|money (arrived|came)|refund(ed)? (arrived|received|came)|received (the |my )?(money|payment|refund|compensation)|mark (as )?paid)\b/.test(t)) return { action: "mark_paid" };
   if (/\b(new claim|start over|another claim|check another)\b/.test(t)) return { action: "new_claim" };
   return null;
@@ -396,10 +400,43 @@ async function fileClaim(state: EngineState): Promise<Omit<EngineResponse, "stat
   });
   return {
     reply: sentNote && !sentNote.startsWith("Sent to ")
-      ? `${sentNote}Submit it to ${c.recipient} using the steps in that email. I'll remind you on ${followUp} if there's no reply. Track it in your dashboard.`
+      ? `${sentNote}Submit it to ${c.recipient === "Client" ? "your client" : c.recipient} using the steps in that email. I'll remind you on ${followUp} if there's no reply. Track it in your dashboard.`
       : `${sentNote}Filed. I'll follow up with ${c.recipient} on ${followUp} if there's no reply, and escalate after that. Track it in your dashboard.`,
     card: c,
     suggestions: ["Start a new claim"],
+  };
+}
+
+async function escalate(state: EngineState, reason?: string): Promise<Omit<EngineResponse, "state">> {
+  const prev = state.card!;
+  if (prev.escalated) {
+    return { reply: "This claim is already escalated. Tell me when you get paid.", card: prev, suggestions: ["I got paid"] };
+  }
+  state.fields.escalationReason = reason === "refused" ? "refused" : "no_reply";
+  const e = buildEscalation(prev, state.fields);
+  let note = "";
+  if (state.fields.email && emailConfigured()) {
+    const r = await sendEmail({
+      to: [state.fields.email],
+      subject: `${e.title} · claim ${prev.claimId}`,
+      text: `Your Recoup escalation is ready.\n\n${e.howTo}\n\n---\n\n${e.letter}`,
+    });
+    if (r.ok) note = ` I've emailed it to ${state.fields.email}.`;
+  }
+  const c = card(state, prev.type, "filed", {
+    ...prev,
+    title: e.title,
+    letter: e.letter,
+    recipient: e.recipient,
+    escalated: true,
+    submittedBy: "you",
+    evidence: [...prev.evidence.filter((x) => x.label !== "Escalation"), ...e.evidence],
+  });
+  const start = state.fields.escalationReason === "refused" ? "A refusal isn't the end." : "No reply in 14 days means it's time to escalate.";
+  return {
+    reply: `${start} Here's the next step: a letter to ${e.recipient === "Client" ? "your client" : e.recipient.replace(/^Your /, "your ")}. ${e.howTo}${note}`,
+    card: c,
+    suggestions: ["I got paid"],
   };
 }
 
@@ -466,6 +503,9 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
     }
     delete state.fields.pending;
     return { ...(await fileClaim(state)), state };
+  }
+  if (sel?.action === "escalate" && state.card?.status === "filed") {
+    return { ...(await escalate(state, sel.reason)), state };
   }
   if (sel?.action === "mark_paid" && state.card?.status === "filed") {
     const c = card(state, state.card.type, "paid", { ...state.card, title: state.card.amountUsd ? `Recovered ${usd(state.card.amountUsd)}` : "Recovered" });

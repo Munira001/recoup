@@ -40,6 +40,7 @@ export interface ClaimCard {
   recipient: string | null;
   actions: ClaimAction[];
   submittedBy?: "recoup" | "you";
+  escalated?: boolean;
 }
 
 export interface ChatTurn {

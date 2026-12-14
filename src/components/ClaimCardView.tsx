@@ -16,6 +16,7 @@ const TYPE_META = {
 } as const;
 
 const EVIDENCE_ICONS: [RegExp, LucideIcon][] = [
+  [/escalat/i, Scale],
   [/flight|airline|carrier/i, Plane],
   [/route|from|to\b/i, MapPin],
   [/delay|overdue|days|time/i, Clock],
@@ -38,6 +39,7 @@ const TINTS = ["from-[#e9f6ef] to-[#d6efe2]", "from-[#f4f1ea] to-[#e9e3d6]", "fr
 const iconFor = (label: string) => EVIDENCE_ICONS.find(([re]) => re.test(label))?.[1] ?? FileText;
 
 const EVIDENCE_IMAGES: [RegExp, string][] = [
+  [/escalat/i, "court"],
   [/flight|airline|carrier/i, "plane"],
   [/route|from|to\b|distance/i, "globe"],
   [/delay|time/i, "clock"],
