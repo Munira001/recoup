@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowUp, Sparkles } from "lucide-react";
+import { ArrowUp, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ClaimCardView from "@/components/ClaimCardView";
-import { Logo } from "@/components/Nav";
+import { Logo, Mark } from "@/components/Nav";
 import { saveClaim } from "@/components/claimsStore";
 import type { ChatTurn, ClaimAction, ClaimCard, EngineResponse, EngineState } from "@/lib/engine/types";
 
@@ -74,8 +74,8 @@ export default function ChatClient() {
   const lastCardIdx = msgs.map((m) => !!m.card).lastIndexOf(true);
 
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-black/[0.04] px-5">
+    <div className="flex h-dvh flex-col bg-white">
+      <header className="flex h-16 shrink-0 items-center justify-between px-5">
         <Logo />
         <div className="flex items-center gap-4 text-sm">
           <Link href="/dashboard" className="text-black/60 hover:text-black">My claims</Link>
@@ -92,15 +92,15 @@ export default function ChatClient() {
         <div className="mx-auto max-w-2xl px-5 py-8">
           {msgs.length === 0 && (
             <div className="pt-[12vh] text-center">
-              <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-mint/25 text-emerald"><Sparkles size={20} /></span>
-              <h1 className="mt-6 text-4xl font-semibold tracking-tight">What are you owed?</h1>
-              <p className="mt-3 text-black/50">Delayed flights, unpaid invoices or unwanted subscriptions. Describe it in one sentence.</p>
+              <Mark size={30} className="mx-auto" />
+              <h1 className="mt-5 text-[40px] leading-tight font-semibold tracking-[-0.035em]">What are you owed?</h1>
+              <p className="mx-auto mt-3 max-w-sm text-[15px] text-black/50">A late flight, an unpaid invoice or a charge you didn&apos;t want. Say it in one sentence.</p>
             </div>
           )}
           <div className="space-y-5">
             {msgs.map((m, i) =>
               m.role === "user" ? (
-                <div key={i} className="animate-rise ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-lg bg-ink px-4 py-3 text-[15px] text-white">{m.text}</div>
+                <div key={i} className="animate-rise ml-auto w-fit max-w-[85%] rounded-[22px] bg-[#f2f3f1] px-4 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-black/90">{m.text}</div>
               ) : (
                 <div key={i} className="animate-rise space-y-3">
                   <p className="max-w-[90%] text-[15px] leading-relaxed text-black/80">{m.text}</p>
@@ -109,7 +109,7 @@ export default function ChatClient() {
               ),
             )}
             {busy && (
-              <div className="flex w-fit gap-1 rounded-3xl bg-white px-4 py-3.5 shadow-sm">
+              <div className="flex w-fit gap-1 rounded-3xl bg-[#f2f3f1] px-4 py-3.5">
                 <span className="dot h-1.5 w-1.5 rounded-full bg-black/50" />
                 <span className="dot h-1.5 w-1.5 rounded-full bg-black/50" />
                 <span className="dot h-1.5 w-1.5 rounded-full bg-black/50" />
@@ -120,12 +120,12 @@ export default function ChatClient() {
         </div>
       </main>
 
-      <div className="shrink-0 border-t border-black/[0.04] bg-paper/90 backdrop-blur">
+      <div className="shrink-0 bg-gradient-to-t from-white via-white to-white/0">
         <div className="mx-auto max-w-2xl px-5 pt-3 pb-5">
           {suggestions.length > 0 && !busy && (
             <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
               {suggestions.map((s) => (
-                <button key={s} onClick={() => send(s)} className="shrink-0 rounded-full border border-black/[0.06] bg-white px-3.5 py-1.5 text-xs text-black/65 hover:border-emerald hover:text-emerald">
+                <button key={s} onClick={() => send(s)} className="shrink-0 rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-black/70 shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_4px_12px_-6px_rgba(0,0,0,0.15)] hover:text-emerald">
                   {s}
                 </button>
               ))}
@@ -133,8 +133,11 @@ export default function ChatClient() {
           )}
           <form
             onSubmit={(e) => { e.preventDefault(); send(input); }}
-            className="flex items-center gap-2 rounded-full border border-black/[0.08] bg-white py-1.5 pr-1.5 pl-5 shadow-sm focus-within:border-emerald"
+            className="flex items-center gap-2 rounded-full bg-white py-1.5 pr-1.5 pl-1.5 shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_10px_30px_-12px_rgba(0,0,0,0.2)] focus-within:shadow-[0_0_0_1.5px_var(--emerald),0_10px_30px_-12px_rgba(0,0,0,0.2)]"
           >
+            <button type="button" aria-label="New claim" onClick={() => { setMsgs([]); setState(undefined); setSuggestions(STARTERS); }} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-black/60 hover:bg-black/[0.04]">
+              <Plus size={18} strokeWidth={1.7} />
+            </button>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -142,7 +145,7 @@ export default function ChatClient() {
               className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-black/35"
               maxLength={2000}
             />
-            <button disabled={!input.trim() || busy} aria-label="Send" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white transition hover:bg-emerald disabled:opacity-30">
+            <button disabled={!input.trim() || busy} aria-label="Send" className="grid h-9 w-14 place-items-center rounded-full bg-ink text-white transition hover:bg-emerald disabled:opacity-30">
               <ArrowUp size={17} />
             </button>
           </form>

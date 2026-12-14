@@ -1,24 +1,60 @@
 "use client";
 
-import { Check, Copy, Plane, Receipt, Repeat, Scale, CalendarClock } from "lucide-react";
+import {
+  Bell, Building2, CalendarDays, Check, Clock, Copy, Database, FileText, Gauge, Banknote, MapPin, MessageSquare,
+  PenLine, Percent, Plane, Receipt, Repeat, Ruler, Scale, Search, Send, Store, User, Wallet, type LucideIcon,
+} from "lucide-react";
 import { useState } from "react";
 import type { ClaimAction, ClaimCard } from "@/lib/engine/types";
 
 const TYPE_META = {
-  flight: { icon: Plane, label: "Flight compensation" },
-  invoice: { icon: Receipt, label: "Unpaid invoice" },
-  subscription: { icon: Repeat, label: "Subscription refund" },
+  flight: { icon: Plane, label: "Flight compensation", found: "What I checked" },
+  invoice: { icon: Receipt, label: "Unpaid invoice", found: "What you're owed" },
+  subscription: { icon: Repeat, label: "Subscription refund", found: "Your refund playbook" },
 } as const;
 
+const EVIDENCE_ICONS: [RegExp, LucideIcon][] = [
+  [/flight|airline|carrier/i, Plane],
+  [/route|from|to\b/i, MapPin],
+  [/delay|overdue|days|time/i, Clock],
+  [/distance/i, Ruler],
+  [/date|charged|due/i, CalendarDays],
+  [/source|record/i, Database],
+  [/client|debtor|customer/i, User],
+  [/interest/i, Percent],
+  [/fee|compensation|cost/i, Receipt],
+  [/amount|principal|total|invoice/i, Banknote],
+  [/merchant|service/i, Store],
+  [/channel|contact|support/i, MessageSquare],
+  [/odds|chance/i, Gauge],
+  [/law|basis|jurisdiction/i, Building2],
+];
+
+const STEP_ICONS: Record<string, LucideIcon> = { Check: Search, Draft: PenLine, File: Send, "Follow up": Bell, Paid: Wallet };
+const TINTS = ["from-[#e9f6ef] to-[#d6efe2]", "from-[#f4f1ea] to-[#e9e3d6]", "from-[#eef2f7] to-[#dfe6ef]"];
+
+const iconFor = (label: string) => EVIDENCE_ICONS.find(([re]) => re.test(label))?.[1] ?? FileText;
+
 export function StatusSteps({ steps }: { steps: ClaimCard["steps"] }) {
+  const current = steps.findIndex((x) => !x.done);
   return (
-    <ol className="flex items-center gap-1.5">
-      {steps.map((s, i) => (
-        <li key={s.label} className="flex flex-1 flex-col gap-1.5">
-          <span className={`h-1.5 rounded-full ${s.done ? "bg-mint" : i === steps.findIndex((x) => !x.done) ? "bg-emerald/30" : "bg-black/[0.07]"}`} />
-          <span className={`text-[10px] font-medium tracking-wide ${s.done ? "text-emerald" : "text-black/40"}`}>{s.label}</span>
-        </li>
-      ))}
+    <ol className="flex items-center">
+      {steps.map((s, i) => {
+        const Icon = STEP_ICONS[s.label] ?? Check;
+        const active = s.done || i === current;
+        return (
+          <li key={s.label} className="flex flex-1 items-center last:flex-none">
+            <div className="flex flex-col items-center gap-1">
+              <span className={`text-[10px] ${active ? "text-black" : "text-black/35"}`}>{i + 1}</span>
+              <span className={`grid h-7 w-7 place-items-center rounded-full ${s.done ? "bg-mint/30 text-emerald" : i === current ? "bg-black/[0.05] text-ink" : "text-black/30"}`}>
+                {s.done ? <Check size={14} strokeWidth={2.2} /> : <Icon size={14} strokeWidth={1.7} />}
+              </span>
+              <span className={`text-[10px] font-medium whitespace-nowrap ${active ? "text-black/70" : "text-black/35"}`}>{s.label}</span>
+            </div>
+            {i < steps.length - 1 && <span className={`mx-1 mb-4 h-px flex-1 ${s.done ? "bg-mint" : "bg-black/10"}`} />}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -39,83 +75,96 @@ export default function ClaimCardView({
   const negative = card.status === "not_eligible";
 
   return (
-    <div className="animate-rise overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(15,81,50,0.18)]">
-      <div className={`px-5 pt-5 pb-4 ${negative ? "" : "bg-gradient-to-b from-mint/15 to-transparent"}`}>
-        <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.04] px-2.5 py-1 text-[11px] font-medium text-black/60">
-            <Icon size={12} /> {meta.label}
-          </span>
-          <span className="font-mono text-[10px] text-black/35">{card.claimId}</span>
+    <div className="animate-rise overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_4px_rgba(0,0,0,0.02),0_18px_44px_-18px_rgba(0,0,0,0.16)]">
+      <div className="px-5 pt-5">
+        <div className="flex items-center justify-between text-[12px] text-black/45">
+          <span className="inline-flex items-center gap-1.5 font-medium"><Icon size={13} /> {meta.label}</span>
+          <span className="font-mono text-[10px] text-black/30">{card.claimId}</span>
         </div>
-        <h3 className={`mt-3 font-semibold tracking-tight ${compact ? "text-2xl" : "text-3xl"} ${negative ? "text-black/80" : "text-emerald"}`}>
+        <h3 className={`mt-3 font-semibold tracking-[-0.03em] ${compact ? "text-[26px]" : "text-[34px]"} leading-[1.05] ${negative ? "text-black/80" : "text-emerald"}`}>
           {card.title}
         </h3>
-        <p className="mt-1 text-sm text-black/55">{card.subtitle}</p>
-      </div>
-
-      <div className="space-y-4 px-5 pb-5">
-        {!negative && <StatusSteps steps={card.steps} />}
-
+        <p className="mt-1.5 text-[13px] text-black/50">{card.subtitle}</p>
         {(card.legalBasis || card.deadline) && (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {card.legalBasis && (
-              <div className="flex gap-2 rounded-2xl bg-black/[0.03] p-3 text-xs text-black/65">
-                <Scale size={14} className="mt-0.5 shrink-0 text-emerald" />
-                <span>{card.legalBasis}</span>
-              </div>
+          <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+            {card.legalBasis && card.type !== "subscription" && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] px-2.5 py-1 text-black/60"><Scale size={11} /> {card.legalBasis.split(":")[0]}</span>
             )}
             {card.deadline && (
-              <div className="flex gap-2 rounded-2xl bg-black/[0.03] p-3 text-xs text-black/65">
-                <CalendarClock size={14} className="mt-0.5 shrink-0 text-emerald" />
-                <span>
-                  {card.type === "invoice" ? "Escalation complete by" : "Claim deadline"} <b className="text-black/80">{card.deadline}</b>
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-mint/20 px-2.5 py-1 text-emerald">
+                <CalendarDays size={11} /> {card.type === "invoice" ? "Escalation by" : "Claim by"} {card.deadline}
+              </span>
             )}
           </div>
         )}
+      </div>
 
-        {!compact && card.evidence.length > 0 && (
-          <dl className="divide-y divide-black/[0.05] rounded-2xl border border-black/[0.05]">
-            {card.evidence.map((e) => (
-              <div key={e.label + e.value} className="flex justify-between gap-4 px-3.5 py-2.5 text-xs">
-                <dt className="shrink-0 text-black/45">{e.label}</dt>
-                <dd className="text-right font-medium text-black/80">{e.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
-        {!compact && card.letter && (
-          <div className="rounded-2xl border border-black/[0.06] bg-paper">
-            <div className="flex items-center justify-between border-b border-black/[0.05] px-3.5 py-2">
-              <button onClick={() => setShowLetter((v) => !v)} className="text-xs font-medium text-black/60">
-                {showLetter ? "Hide" : "Show"} letter to {card.recipient}
-              </button>
-              <button
-                onClick={() => {
-                  navigator.clipboard?.writeText(card.letter ?? "");
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1500);
-                }}
-                className="inline-flex items-center gap-1 text-xs font-medium text-emerald"
-              >
-                {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-            {showLetter && (
-              <pre className="max-h-72 overflow-auto px-3.5 py-3 font-sans text-xs leading-relaxed whitespace-pre-wrap text-black/75">{card.letter}</pre>
-            )}
+      {!compact && card.evidence.length > 0 && (
+        <div className="mt-5">
+          <h4 className="px-5 text-[14px] font-semibold tracking-[-0.01em]">{meta.found}</h4>
+          <div className="no-scrollbar mt-2.5 flex gap-2.5 overflow-x-auto px-5 pb-1">
+            {card.evidence.map((e, k) => {
+              const EIcon = iconFor(e.label);
+              return (
+                <div key={e.label + e.value} className="w-[104px] shrink-0">
+                  <div className={`grid aspect-square place-items-center rounded-2xl bg-gradient-to-br ${TINTS[k % TINTS.length]}`}>
+                    <EIcon size={30} strokeWidth={1.4} className="text-black/65" />
+                  </div>
+                  <div className="mt-1.5 line-clamp-2 text-center text-[12px] leading-tight font-semibold">{e.value}</div>
+                  <div className="text-center text-[11px] leading-tight text-black/45">{e.label}</div>
+                </div>
+              );
+            })}
           </div>
-        )}
+        </div>
+      )}
 
+      {card.type === "subscription" && card.legalBasis && !compact && (
+        <p className="mx-5 mt-4 rounded-2xl bg-black/[0.03] p-3 text-[12.5px] leading-relaxed text-black/65">{card.legalBasis}</p>
+      )}
+
+      {!negative && (
+        <div className="mt-5 border-t-[6px] border-black/[0.025] px-5 pt-4">
+          <h4 className="mb-3 text-[14px] font-semibold tracking-[-0.01em]">Claim it step by step</h4>
+          <StatusSteps steps={card.steps} />
+        </div>
+      )}
+
+      {!compact && card.letter && (
+        <div className="mx-5 mt-4 rounded-2xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_8px_20px_-12px_rgba(0,0,0,0.15)]">
+          <div className="flex items-center justify-between px-4 py-3">
+            <button onClick={() => setShowLetter((v) => !v)} className="flex items-center gap-2.5 text-left">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#e9f6ef] to-[#d6efe2] text-emerald"><PenLine size={16} /></span>
+              <span>
+                <span className="block text-[13px] font-semibold">Letter to {card.recipient}</span>
+                <span className="block text-[11px] text-black/45">{showLetter ? "Tap to hide" : "Tap to read"}</span>
+              </span>
+            </button>
+            <button
+              onClick={() => {
+                navigator.clipboard?.writeText(card.letter ?? "");
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] px-3 py-1.5 text-[12px] font-medium text-black/70 hover:bg-black/[0.08]"
+            >
+              {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          {showLetter && (
+            <pre className="max-h-72 overflow-auto border-t border-black/[0.05] px-4 py-3 font-sans text-[12.5px] leading-relaxed whitespace-pre-wrap text-black/70">{card.letter}</pre>
+          )}
+        </div>
+      )}
+
+      <div className="px-5 pt-4 pb-5">
         {onAction && card.actions.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {card.actions.map((a) => (
               <button
                 key={a.label}
                 onClick={() => onAction(a)}
-                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                className={`rounded-full px-4 py-2 text-[13px] font-medium transition ${
                   a.primary ? "bg-ink text-white hover:bg-emerald" : "bg-black/[0.05] text-black/70 hover:bg-black/[0.09]"
                 }`}
               >

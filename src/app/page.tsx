@@ -1,207 +1,140 @@
+import { ArrowRight, Plane, Receipt, Repeat } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, FileText, Lock, Plane, Receipt, Repeat, Scale, Sparkles, Zap } from "lucide-react";
-import Nav from "@/components/Nav";
+import CheckBox from "@/components/CheckBox";
+import { ASI_ONE_URL, Logo, Mark, MENU_LINKS } from "@/components/brand";
 import PhoneDemo from "@/components/PhoneDemo";
 
-const ASI_ONE_URL = process.env.NEXT_PUBLIC_ASI_ONE_URL ?? "https://asi1.ai";
-
-const CHIPS = [
-  "My flight was delayed 4 hours",
-  "A client hasn't paid my invoice",
-  "Refund my Adobe subscription",
-  "My flight got cancelled",
-  "I was charged after cancelling",
-];
-
-const CATEGORIES = [
-  {
-    icon: Plane,
-    title: "Delayed & cancelled flights",
-    amount: "$270–$650",
-    body: "Recoup checks the flight record and applies EU261/UK261, then files the claim and chases the airline.",
-  },
-  {
-    icon: Receipt,
-    title: "Unpaid invoices",
-    amount: "Invoice + late fees",
-    body: "Escalating reminders, statutory interest and a formal demand letter for freelancers and small businesses.",
-  },
-  {
-    icon: Repeat,
-    title: "Subscription refunds",
-    amount: "$10–$600",
-    body: "Proven refund playbooks for Amazon, Adobe, Apple, Google, Netflix, Spotify, Microsoft, gyms and more.",
-  },
-];
-
-const FAQ = [
-  ["Is checking really free?", "Yes. Recoup checks eligibility for free. You only pay a success fee if money is actually recovered."],
-  ["How does Recoup know what I'm owed?", "It applies the actual rules: EU261/UK261 for flights, late-payment laws for invoices, and each merchant's refund policy, using live flight data where available."],
-  ["Do I need to give my bank details?", "No. Airlines, clients and merchants pay you directly. Recoup never holds your money."],
-  ["Where does the AI run?", "Recoup is a network of agents on Fetch.ai's Agentverse. You can hire it from this site or directly inside ASI:One."],
-  ["Which countries are covered?", "Flight claims cover any flight departing the EU/UK or arriving there on an EU/UK airline. Invoice recovery supports the US, UK and EU, and subscription refunds work worldwide."],
-  ["What happens to my data?", "Your claim details are used only to build and file your claim. You can delete a claim at any time."],
+const FAQ: [string, string][] = [
+  ["Is it really free to check?", "Yes. Checking a claim, seeing the amount and getting the drafted letter costs nothing. Recoup only charges 20% of what you actually recover."],
+  ["Is Recoup a law firm?", "No. Recoup applies the published rules (EU261, UK261, late-payment law and merchant refund policies) and drafts letters you send in your own name. You stay in control of every step."],
+  ["Which flights qualify?", "Flights departing the EU, UK, Iceland, Norway or Switzerland, and flights into them on an EU or UK airline, that arrived 3+ hours late or were cancelled at short notice. Claims go back up to 6 years in the UK."],
+  ["What do you do with my data?", "Only what the claim needs: flight number, invoice details or the charge. Nothing is sold or shared. Claims stay on your device until accounts launch."],
 ];
 
 export default function Home() {
   return (
-    <div className="min-h-screen overflow-x-hidden">
-      <Nav />
+    <div className="min-h-screen">
+      <a href={ASI_ONE_URL} target="_blank" rel="noreferrer" className="block py-2.5 text-center text-[13px] font-medium text-black/80">
+        <span className="underline underline-offset-2">Recoup is now live on ASI:One</span> →
+      </a>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-14 pb-20 md:grid-cols-[1.1fr_1fr] md:pt-24">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-black/[0.06] bg-white px-3 py-1.5 text-xs font-medium text-black/60">
-            <span className="h-1.5 w-1.5 rounded-full bg-mint" /> AI agents on Fetch.ai · Live in ASI:One
-          </span>
-          <h1 className="mt-6 text-5xl leading-[1.02] font-semibold tracking-[-0.035em] sm:text-6xl md:text-7xl">
-            Get your
-            <br />
-            money <span className="text-emerald">back.</span>
-          </h1>
-          <p className="mt-6 max-w-md text-lg leading-relaxed text-black/55">
-            Delayed flights, unpaid invoices, sneaky subscriptions. Tell Recoup what happened, and its agents check the law, draft the claim and chase it until you&apos;re paid.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/chat" className="group inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-white transition hover:bg-emerald">
-              Check what you&apos;re owed <ArrowRight size={16} className="transition group-hover:translate-x-0.5" />
+      <div className="relative z-10 rounded-b-[44px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+        <section className="mx-auto grid min-h-[calc(100svh-40px)] max-w-[1040px] items-center gap-14 px-6 py-16 md:grid-cols-2 md:gap-6 md:py-10">
+          <div className="flex flex-col items-center text-center">
+            <Logo />
+            <h1 className="mt-5 text-[44px] leading-[1.05] font-semibold tracking-[-0.035em] text-balance text-ink md:text-[52px]">
+              AI that gets your money back
+            </h1>
+            <Link href="/chat" className="mt-8 inline-flex items-center gap-2 rounded-full bg-ink py-3 pr-5 pl-4 text-[15px] font-medium text-white transition hover:bg-emerald">
+              <Mark size={18} className="text-white" />
+              Check what you&apos;re owed
             </Link>
-            <a href={ASI_ONE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-6 py-3.5 text-sm font-medium transition hover:border-emerald hover:text-emerald">
-              <Sparkles size={15} /> Open in ASI:One
-            </a>
+            <p className="mt-4 text-[13px] text-black/40">Free to check · No win, no fee</p>
           </div>
-          <div className="mt-8 flex max-w-lg flex-wrap gap-2">
-            {CHIPS.map((c) => (
-              <Link key={c} href={`/chat?q=${encodeURIComponent(c)}`} className="rounded-full bg-black/[0.04] px-3.5 py-1.5 text-xs text-black/60 transition hover:bg-mint/30 hover:text-emerald">
-                {c}
-              </Link>
-            ))}
+          <div className="flex justify-center">
+            <PhoneDemo />
           </div>
-          <p className="mt-8 text-xs text-black/40">Free check · No win, no fee · No bank details needed</p>
-        </div>
-        <PhoneDemo />
-      </section>
+        </section>
 
-      <section className="border-y border-black/[0.05] bg-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-5 py-10 md:grid-cols-4">
-          {[
-            ["$650", "max per passenger for a delayed flight"],
-            ["3", "claim types handled end to end"],
-            ["< 60s", "to check eligibility"],
-            ["$0", "upfront. Pay only if you win"],
-          ].map(([n, l]) => (
-            <div key={l}>
-              <div className="text-3xl font-semibold tracking-tight text-emerald">{n}</div>
-              <div className="mt-1 text-sm text-black/50">{l}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+        <article id="introducing" className="mx-auto max-w-[560px] scroll-mt-10 px-6 pt-10 pb-24 text-[16px] leading-[1.65] text-black/80">
+          <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Introducing Recoup</h2>
+          <p className="mt-6">
+            Airlines owe you up to $650 for a late flight. Clients owe you interest when they pay late. Merchants refund charges you never meant to pay.
+            Almost nobody claims, because claiming is homework: find the rule, work out the amount, write the letter, chase the reply.
+          </p>
+          <p className="mt-4">
+            Recoup does the homework. Tell it what happened in one sentence. Its agents check the law, show you exactly what you&apos;re owed,
+            draft the claim and follow up until you&apos;re paid. Instead of a wall of text, you get a visual card you can act on.
+          </p>
 
-      <section id="how" className="mx-auto max-w-6xl px-5 py-24">
-        <h2 className="max-w-xl text-4xl font-semibold tracking-tight">Answers you can act on, not walls of text.</h2>
-        <p className="mt-4 max-w-lg text-black/55">Every reply is a live claim card: what you&apos;re owed, why, the deadline, and the next step, with one tap to act.</p>
-        <div className="mt-14 grid gap-5 md:grid-cols-3">
-          {[
-            { icon: Zap, t: "1. Tell Recoup", b: "Type one sentence, like \"FR1234 was 4 hours late.\" No forms." },
-            { icon: Scale, t: "2. It checks the law", b: "Specialist agents verify the facts and apply the exact regulation or policy." },
-            { icon: FileText, t: "3. It files & chases", b: "Recoup drafts the claim, sends it, tracks deadlines and escalates until you're paid." },
-          ].map(({ icon: I, t, b }) => (
-            <div key={t} className="rounded-3xl border border-black/[0.05] bg-white p-7">
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-mint/20 text-emerald"><I size={18} /></span>
-              <h3 className="mt-5 text-lg font-semibold tracking-tight">{t}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-black/55">{b}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+          <Section n={1} title="Delayed and cancelled flights" icon={Plane}>
+            EU261 and UK261 give $270 to $650 per passenger for arrivals 3+ hours late or short-notice cancellations. Recoup pulls the flight record,
+            measures the distance, checks whether the airline can claim extraordinary circumstances, and drafts a claim that cites the regulation and the
+            court rulings airlines respect.
+          </Section>
+          <Section n={2} title="Unpaid invoices" icon={Receipt}>
+            For freelancers and small businesses. Recoup adds the statutory interest and fixed late fees the law already gives you, then runs a five-step
+            reminder plan that ends with a formal letter before action. Clients pay faster when the numbers are exact.
+          </Section>
+          <Section n={3} title="Subscription refunds" icon={Repeat}>
+            Charged after you cancelled? Recoup knows the refund rules for Amazon Prime, Adobe, Apple, Google Play, Netflix, Spotify, Disney+, Microsoft,
+            Audible and gyms, the channel that works best, and the words that get a yes.
+          </Section>
 
-      <section className="mx-auto max-w-6xl px-5 pb-24">
-        <h2 className="text-4xl font-semibold tracking-tight">One agent. A team of specialists.</h2>
-        <p className="mt-4 max-w-lg text-black/55">Recoup routes your case to the right specialist agent on Fetch.ai&apos;s Agentverse. New claim types plug in as new agents.</p>
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {CATEGORIES.map(({ icon: I, title, amount, body }) => (
-            <div key={title} className="group rounded-3xl bg-emerald p-7 text-white transition hover:-translate-y-1">
-              <I size={22} className="text-mint" />
-              <h3 className="mt-8 text-xl font-semibold tracking-tight">{title}</h3>
-              <div className="mt-1 text-sm font-medium text-mint">{amount}</div>
-              <p className="mt-4 text-sm leading-relaxed text-white/70">{body}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-6 text-sm text-black/40">Coming next: rent deposits, insurance claims, card chargebacks, price-drop refunds.</p>
-      </section>
-
-      <section id="pricing" className="bg-white py-24">
-        <div className="mx-auto max-w-6xl px-5">
-          <h2 className="text-4xl font-semibold tracking-tight">Pay only when you get paid.</h2>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {[
-              { n: "Check", p: "Free", d: "Eligibility check, amount owed and deadline, for every claim type.", f: ["Unlimited checks", "Legal basis explained", "Deadline reminders"] },
-              { n: "Recover", p: "20%", s: "of what we recover", d: "Recoup drafts, files and chases your claim until it's paid.", f: ["Claim letters & filing", "Follow-ups & escalation", "No win, no fee"], hi: true },
-              { n: "Pro", p: "$9", s: "/ month", d: "For freelancers and frequent travelers. Coming soon.", f: ["0% success fee", "Invoice autopilot", "Forward-an-email intake"] },
-            ].map((t) => (
-              <div key={t.n} className={`rounded-3xl p-7 ${t.hi ? "bg-ink text-white" : "border border-black/[0.06] bg-paper"}`}>
-                <div className={`text-sm font-medium ${t.hi ? "text-mint" : "text-emerald"}`}>{t.n}</div>
-                <div className="mt-3 flex items-baseline gap-1.5">
-                  <span className="text-4xl font-semibold tracking-tight">{t.p}</span>
-                  {t.s && <span className={`text-sm ${t.hi ? "text-white/50" : "text-black/45"}`}>{t.s}</span>}
-                </div>
-                <p className={`mt-3 text-sm ${t.hi ? "text-white/60" : "text-black/55"}`}>{t.d}</p>
-                <ul className="mt-6 space-y-2 text-sm">
-                  {t.f.map((x) => (
-                    <li key={x} className="flex items-center gap-2"><BadgeCheck size={15} className={t.hi ? "text-mint" : "text-emerald"} /> {x}</li>
-                  ))}
-                </ul>
+          <h3 id="pricing" className="mt-14 scroll-mt-10 text-[20px] font-semibold tracking-[-0.02em] text-ink">Pricing</h3>
+          <p className="mt-3">
+            Checking is free. If Recoup recovers money, it keeps 20% and you keep 80%. If nothing comes back, you pay nothing.
+            Recoup never holds your money: airlines, clients and merchants pay you directly.
+          </p>
+          <div className="mt-6 grid grid-cols-3 overflow-hidden rounded-2xl border border-black/[0.07] text-center">
+            {[["$0", "to check"], ["20%", "only if paid"], ["< 60s", "to know"]].map(([v, l]) => (
+              <div key={l} className="border-r border-black/[0.07] px-2 py-4 last:border-r-0">
+                <div className="text-[22px] font-semibold tracking-[-0.02em] text-emerald">{v}</div>
+                <div className="text-[12px] text-black/45">{l}</div>
               </div>
             ))}
           </div>
-        </div>
-      </section>
 
-      <section className="mx-auto grid max-w-6xl gap-5 px-5 py-24 md:grid-cols-3">
-        {[
-          { icon: BadgeCheck, t: "No win, no fee", b: "If nothing is recovered, you pay nothing. Ever." },
-          { icon: Scale, t: "Real law, cited", b: "Every claim cites the regulation, act or policy it relies on." },
-          { icon: Lock, t: "Your data stays yours", b: "Used only for your claim. Delete it any time. We never hold your money." },
-        ].map(({ icon: I, t, b }) => (
-          <div key={t} className="flex gap-4">
-            <I size={20} className="mt-0.5 shrink-0 text-emerald" />
-            <div>
-              <h3 className="font-semibold tracking-tight">{t}</h3>
-              <p className="mt-1 text-sm text-black/55">{b}</p>
-            </div>
+          <h3 className="mt-14 text-[20px] font-semibold tracking-[-0.02em] text-ink">Hire it anywhere</h3>
+          <p className="mt-3">
+            Recoup is an agent on Fetch.ai&apos;s Agentverse. Find it in <a href={ASI_ONE_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2">ASI:One</a> and
+            it answers with the same interactive claim cards, or use it right here on the web.
+          </p>
+
+          <h3 id="faq" className="mt-14 scroll-mt-10 text-[20px] font-semibold tracking-[-0.02em] text-ink">Questions</h3>
+          <div className="mt-2 divide-y divide-black/[0.07]">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-ink">
+                  {q}
+                  <span className="text-black/30 transition group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-2 text-[15px] text-black/60">{a}</p>
+              </details>
+            ))}
           </div>
-        ))}
-      </section>
 
-      <section id="faq" className="mx-auto max-w-3xl px-5 pb-24">
-        <h2 className="text-4xl font-semibold tracking-tight">Questions</h2>
-        <div className="mt-10 divide-y divide-black/[0.06] border-y border-black/[0.06]">
-          {FAQ.map(([q, a]) => (
-            <details key={q} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between font-medium">
-                {q}
-                <span className="text-black/30 transition group-open:rotate-45">+</span>
-              </summary>
-              <p className="mt-3 text-sm leading-relaxed text-black/55">{a}</p>
-            </details>
-          ))}
+          <p className="mt-12">Most people are owed something. Find out what you&apos;re owed.</p>
+          <p className="mt-4 font-medium text-ink">— The Recoup team</p>
+        </article>
+
+        <section className="px-6 pb-24 text-center">
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Check what you&apos;re owed</h2>
+          <CheckBox />
+        </section>
+      </div>
+
+      <footer className="relative -mt-10 overflow-hidden bg-stone pt-0">
+        <div aria-hidden className="pointer-events-none -mt-[0.18em] text-center text-[clamp(120px,24vw,320px)] leading-[0.95] font-semibold tracking-[-0.06em] text-[#dfe6dd] select-none">
+          Recoup
         </div>
-      </section>
-
-      <section className="px-5 pb-16 text-center">
-        <Link href="/chat" className="inline-flex items-center gap-2 rounded-full bg-ink px-7 py-4 text-sm font-medium text-white transition hover:bg-emerald">
-          See what you&apos;re owed. It takes a minute <ArrowRight size={16} />
-        </Link>
-      </section>
-
-      <footer className="overflow-hidden border-t border-black/[0.05] pt-10">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-5 text-xs text-black/40">
-          <span>© {new Date().getFullYear()} Recoup. Not a law firm. Recoup prepares claims on your behalf.</span>
-          <span>Built on Fetch.ai · Agentverse · ASI:One</span>
+        <div className="mx-auto flex max-w-[560px] flex-wrap justify-between gap-10 px-6 pt-8 pb-14">
+          <div className="flex flex-col gap-6">
+            <Mark size={26} />
+            <span className="text-[13px] text-black/70">© 2026 Recoup</span>
+          </div>
+          <div className="grid grid-cols-2 gap-x-14 gap-y-4 text-[13px] text-black/60">
+            {MENU_LINKS.map(([l, h]) => (
+              <Link key={l} href={h} className="hover:text-black">{l}</Link>
+            ))}
+          </div>
         </div>
-        <div className="mt-6 text-center text-[24vw] leading-[0.8] font-semibold tracking-[-0.06em] text-black/[0.04] select-none">recoup</div>
       </footer>
     </div>
+  );
+}
+
+function Section({ n, title, icon: Icon, children }: { n: number; title: string; icon: typeof Plane; children: React.ReactNode }) {
+  return (
+    <section className="mt-12">
+      <h3 className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] text-ink">
+        {n}. {title}
+        <Icon size={17} strokeWidth={1.8} className="text-emerald" />
+      </h3>
+      <p className="mt-3">{children}</p>
+      <Link href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription"][n])}`} className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-emerald hover:underline">
+        Try it <ArrowRight size={14} />
+      </Link>
+    </section>
   );
 }

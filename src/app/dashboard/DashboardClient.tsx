@@ -27,12 +27,12 @@ export default function DashboardClient() {
   const paid = live.filter((c) => c.card.status === "paid").length;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-white">
       <Nav />
       <main className="mx-auto max-w-5xl px-5 py-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-semibold tracking-tight">My claims</h1>
+            <h1 className="text-[40px] font-semibold tracking-[-0.035em]">My claims</h1>
             <p className="mt-2 text-black/50">Everything Recoup is chasing for you.</p>
           </div>
           <Link href="/chat" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald">
@@ -47,7 +47,7 @@ export default function DashboardClient() {
             ["Active claims", String(active)],
             ["Success rate", filed ? `${Math.round((paid / filed) * 100)}%` : "–"],
           ].map(([l, v]) => (
-            <div key={l} className="rounded-3xl border border-black/[0.05] bg-white p-5">
+            <div key={l} className="rounded-3xl bg-[#f6f7f5] p-5">
               <div className="text-xs font-medium text-black/45">{l}</div>
               <div className="mt-2 text-3xl font-semibold tracking-tight text-emerald">{v}</div>
             </div>
@@ -61,7 +61,7 @@ export default function DashboardClient() {
             </div>
           )}
           {claims.map(({ card, updatedAt }) => (
-            <div key={card.claimId} className="rounded-3xl border border-black/[0.05] bg-white">
+            <div key={card.claimId} className="rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_10px_30px_-18px_rgba(0,0,0,0.18)]">
               <button onClick={() => setOpen(open === card.claimId ? null : card.claimId)} className="grid w-full grid-cols-[1fr_auto] items-center gap-4 p-5 text-left md:grid-cols-[1.4fr_1fr_auto]">
                 <div>
                   <div className="font-semibold tracking-tight">{card.title}</div>
