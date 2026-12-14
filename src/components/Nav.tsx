@@ -58,18 +58,13 @@ export default function Nav() {
             </div>
           </div>
           <Link href="/#pricing" className={textLink}>Pricing</Link>
-        </nav>
-        <div className="flex items-center gap-4">
           <div className="group relative">
-            <Link href="/chat" className="inline-flex items-center gap-1.5 rounded-full bg-ink py-2 pr-3.5 pl-3 text-[13px] font-medium text-white transition hover:bg-emerald">
-              <Mark size={14} className="text-white" />
-              Launch app
-              <ChevronDown size={13} className="hidden opacity-70 transition group-hover:rotate-180 md:block" />
+            <Link href="/chat" className={`flex items-center gap-1 ${textLink} group-hover:text-black`}>
+              Claim <ChevronDown size={14} className="transition group-hover:rotate-180" />
             </Link>
-            <div className={`${dropdown} right-0 hidden w-[320px] md:block`}>
+            <div className={`${dropdown} left-1/2 w-[320px] -translate-x-1/2`}>
               <div className={panel}>
                 {APP_LINKS.map(([label, sub, href]) => <TextItem key={label} label={label} sub={sub} href={href} />)}
-                <AccountLink label="Sign in or create account" className="block w-full rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-emerald hover:bg-black/[0.04]" />
                 <div className="mx-3 mt-2 mb-1 border-t border-black/[0.06] pt-3 text-[11px] font-medium tracking-wide text-black/40 uppercase">What we recover</div>
                 {RECOVER_LINKS.map(([label, sub, img, href]) => (
                   <Link key={label} href={href} className="flex items-center gap-3 rounded-xl p-2.5 hover:bg-black/[0.04]">
@@ -84,6 +79,12 @@ export default function Nav() {
               </div>
             </div>
           </div>
+        </nav>
+        <div className="flex items-center gap-4">
+          <Link href="/signin" className="inline-flex items-center gap-1.5 rounded-full bg-ink py-2 pr-4 pl-3 text-[13px] font-medium text-white transition hover:bg-emerald">
+            <Mark size={14} className="text-white" />
+            Launch app
+          </Link>
           <button
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -102,16 +103,12 @@ export default function Nav() {
               </Link>
             ))}
             <hr className="border-black/[0.06]" />
-            <span className="text-[12px] font-medium tracking-wide text-black/40 uppercase">App</span>
+            <span className="text-[12px] font-medium tracking-wide text-black/40 uppercase">Claim</span>
             {APP_LINKS.map(([label, , href]) => (
               <Link key={label} href={href} onClick={close} className="w-fit text-[17px] font-medium tracking-[-0.01em] text-black/85 hover:text-black/50">
                 {label}
               </Link>
             ))}
-            <span onClick={close}>
-              <AccountLink label="Sign in or create account" className="w-fit text-[17px] font-medium tracking-[-0.01em] text-emerald" />
-            </span>
-            <span className="pt-2 text-[12px] font-medium tracking-wide text-black/40 uppercase">What we recover</span>
             {RECOVER_LINKS.map(([label, , img, href]) => (
               <Link key={label} href={href} onClick={close} className="flex w-fit items-center gap-3 text-[17px] font-medium tracking-[-0.01em] text-black/85">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -119,6 +116,11 @@ export default function Nav() {
                 {label}
               </Link>
             ))}
+            <hr className="border-black/[0.06]" />
+            <span className="text-[12px] font-medium tracking-wide text-black/40 uppercase">Launch app</span>
+            <span onClick={close}>
+              <AccountLink label="Sign in or create account" className="w-fit text-[17px] font-medium tracking-[-0.01em] text-emerald" />
+            </span>
           </nav>
         </div>
       )}

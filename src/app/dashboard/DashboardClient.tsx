@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import ClaimCardView, { StatusSteps } from "@/components/ClaimCardView";
+import AccountLink from "@/components/AccountLink";
 import Nav from "@/components/Nav";
 import { loadClaims, mergeClaims, removeClaim, type StoredClaim } from "@/components/claimsStore";
 import { authHeaders, useSession } from "@/lib/supabaseBrowser";
@@ -49,7 +50,7 @@ export default function DashboardClient() {
             <p className="mt-2 text-black/50">Everything Recoup is chasing for you.</p>
             {ready && enabled && (
               <p className="mt-1 text-[13px] text-black/45">
-                {session ? `Synced to ${session.user.email}` : <><Link href="/signin" className="font-medium text-emerald">Sign in</Link> to keep these claims on every device.</>}
+                {session ? <>Synced to {session.user.email} · <AccountLink className="font-medium text-emerald" /></> : <><Link href="/signin" className="font-medium text-emerald">Sign in</Link> to keep these claims on every device.</>}
               </p>
             )}
           </div>

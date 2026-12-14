@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand";
 import { supabase, useSession } from "@/lib/supabaseBrowser";
 
 export default function SignIn() {
   const { session, enabled } = useSession();
+  const router = useRouter();
+  useEffect(() => {
+    if (session) router.replace("/dashboard");
+  }, [session, router]);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
