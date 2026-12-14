@@ -4,6 +4,7 @@ import { ArrowUp, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import AccountLink from "@/components/AccountLink";
 import ClaimCardView from "@/components/ClaimCardView";
 import { Logo, Mark } from "@/components/Nav";
 import { saveClaim } from "@/components/claimsStore";
@@ -80,6 +81,7 @@ export default function ChatClient() {
         <Logo />
         <div className="flex items-center gap-4 text-sm">
           <Link href="/dashboard" className="text-black/60 hover:text-black">My claims</Link>
+          <AccountLink className="text-black/60 hover:text-black" />
           <button
             onClick={() => { setMsgs([]); setState(undefined); setSuggestions(STARTERS); }}
             className="rounded-full bg-black/[0.05] px-3.5 py-1.5 text-black/70 hover:bg-black/[0.09]"

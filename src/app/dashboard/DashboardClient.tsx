@@ -41,7 +41,7 @@ export default function DashboardClient() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Nav />
+      <Nav inApp />
       <main className="mx-auto max-w-5xl px-5 py-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
