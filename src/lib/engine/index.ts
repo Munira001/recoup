@@ -411,7 +411,7 @@ function draft(state: EngineState): Omit<EngineResponse, "state"> | null {
   }
   const next = card(state, c.type, "drafted", { ...c, letter });
   return {
-    reply: `Here's your letter, ready to send to ${c.recipient}. Add your name, check the details, then tap send and I'll track the reply and deadlines.`,
+    reply: `Here's your letter, ready to send to ${c.recipient === "Client" ? "your client" : c.recipient}. Add your name, check the details, then tap send and I'll track the reply and deadlines.`,
     card: next,
     suggestions: ["File it now"],
   };
