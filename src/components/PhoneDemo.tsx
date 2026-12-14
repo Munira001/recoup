@@ -1,7 +1,7 @@
 "use client";
 
 import { Bookmark, CalendarDays, Keyboard, Mic, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Tile { img: string; title: string; sub: string }
 interface Step { img: string; title: string; meta: string; body: string }
@@ -87,7 +87,7 @@ export const SCENES: Scene[] = [
 
 type Phase = "idle" | "typing" | "thinking" | "answer";
 
-function useScene(count: number) {
+export function useScene(count: number) {
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
   const [tick, setTick] = useState(0);
@@ -188,11 +188,10 @@ function StatusBar() {
   );
 }
 
-function Screen({ s, phase }: { s: Scene; phase: Phase }) {
+export function Screen({ s, phase, chrome = true }: { s: Scene; phase: Phase; chrome?: boolean }) {
   return (
-    <div className="relative h-full overflow-hidden rounded-[47px] bg-white">
-      <StatusBar />
-      <div className="absolute top-[11px] left-1/2 z-40 h-[30px] w-[100px] -translate-x-1/2 rounded-full bg-black" />
+    <div className={`relative h-full overflow-hidden bg-white ${chrome ? "rounded-[47px]" : ""}`}>
+      {chrome && <ScreenChrome />}
 
       <div className="absolute inset-x-0 top-[50px] z-20 flex items-center justify-between px-5 py-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -235,6 +234,15 @@ function Screen({ s, phase }: { s: Scene; phase: Phase }) {
   );
 }
 
+function ScreenChrome() {
+  return (
+    <>
+      <StatusBar />
+      <div className="absolute top-[11px] left-1/2 z-40 h-[30px] w-[100px] -translate-x-1/2 rounded-full bg-black" />
+    </>
+  );
+}
+
 function IPhone({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative">
@@ -252,13 +260,40 @@ function IPhone({ children }: { children: React.ReactNode }) {
   );
 }
 
+const SCENE_SECONDS = 11.8;
+
 export default function PhoneDemo() {
-  const { i, phase, go } = useScene(SCENES.length);
-  const s = SCENES[i];
+  const video = useRef<HTMLVideoElement>(null);
+  const [i, setI] = useState(0);
+  const go = (k: number) => {
+    const v = video.current;
+    if (!v) return;
+    v.currentTime = k * SCENE_SECONDS + 0.01;
+    setI(k);
+    v.play().catch(() => {});
+  };
   return (
     <div className="flex flex-col items-center">
       <IPhone>
-        <Screen key={i} s={s} phase={phase} />
+        <div className="relative h-full overflow-hidden rounded-[47px] bg-white">
+          <video
+            ref={video}
+            src="/demo/phone.mp4"
+            poster="/demo/phone-poster.webp"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            aria-label="Recoup checking a delayed flight, an unpaid invoice and an Adobe refund"
+            onTimeUpdate={(e) => {
+              const k = Math.min(SCENES.length - 1, Math.floor(e.currentTarget.currentTime / SCENE_SECONDS));
+              if (k !== i) setI(k);
+            }}
+            className="h-full w-full object-cover"
+          />
+          <ScreenChrome />
+        </div>
       </IPhone>
 
       <div className="fade-x mt-8 w-[360px] overflow-hidden">

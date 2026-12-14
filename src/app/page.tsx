@@ -14,9 +14,9 @@ const FAQ: [string, string][] = [
 export default function Home() {
   return (
     <div className="min-h-screen">
-      <a href="https://agentverse.ai/" target="_blank" rel="noreferrer" className="block py-2.5 text-center text-[13px] font-medium text-black/80">
-        <span className="underline underline-offset-2">Recoup is an AI agent built on Fetch.ai</span> →
-      </a>
+      <Link href="/chat" className="block py-2.5 text-center text-[13px] font-medium text-black/80">
+        <span className="underline underline-offset-2">Check your flight, invoice or refund free in 30 seconds</span> →
+      </Link>
 
       <div className="relative z-10 rounded-b-[44px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
         <section className="mx-auto grid min-h-[calc(100svh-40px)] max-w-[1040px] items-center gap-14 px-6 py-16 md:grid-cols-2 md:gap-6 md:py-10">
@@ -75,10 +75,10 @@ export default function Home() {
             ))}
           </div>
 
-          <h3 className="mt-14 text-[20px] font-semibold tracking-[-0.02em] text-ink">Hire it anywhere</h3>
+          <h3 className="mt-14 text-[20px] font-semibold tracking-[-0.02em] text-ink">Use it where you already chat</h3>
           <p className="mt-3">
-            Recoup is an agent on Fetch.ai&apos;s Agentverse. Find it in <a href={ASI_ONE_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2">ASI:One</a> and
-            it answers with the same interactive claim cards, or use it right here on the web.
+            Use Recoup right here, or chat with it in <a href={ASI_ONE_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2">ASI:One</a>.
+            You get the same claim cards, letters and tracking either way.
           </p>
 
           <h3 id="faq" className="mt-14 scroll-mt-10 text-[20px] font-semibold tracking-[-0.02em] text-ink">Questions</h3>
@@ -111,7 +111,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-[560px] flex-wrap justify-between gap-10 px-6 pt-8 pb-14">
           <div className="flex flex-col gap-6">
             <Mark size={26} />
-            <span className="text-[13px] text-black/70">© 2026 Recoup</span>
+            <span className="text-[13px] text-black/70">© 2026 Recoup · <a href="https://fetch.ai" target="_blank" rel="noreferrer" className="hover:text-black">Powered by Fetch.ai</a></span>
           </div>
           <div className="grid grid-cols-2 gap-x-14 gap-y-4 text-[13px] text-black/60">
             {MENU_LINKS.map(([l, h]) => (
