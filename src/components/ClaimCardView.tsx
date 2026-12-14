@@ -35,6 +35,21 @@ const TINTS = ["from-[#e9f6ef] to-[#d6efe2]", "from-[#f4f1ea] to-[#e9e3d6]", "fr
 
 const iconFor = (label: string) => EVIDENCE_ICONS.find(([re]) => re.test(label))?.[1] ?? FileText;
 
+const EVIDENCE_IMAGES: [RegExp, string][] = [
+  [/flight|airline|carrier/i, "plane"],
+  [/route|from|to\b|distance/i, "globe"],
+  [/delay|time/i, "clock"],
+  [/date|charged|due|window|days/i, "calendar"],
+  [/interest/i, "coins"],
+  [/fee|compensation|cost/i, "receipt"],
+  [/amount|principal|total|invoice/i, "invoice"],
+  [/merchant|service|charge/i, "card"],
+  [/channel|contact|support/i, "chat"],
+  [/odds|chance/i, "thumbs"],
+  [/law|basis|jurisdiction|court/i, "court"],
+];
+const imageFor = (label: string) => EVIDENCE_IMAGES.find(([re]) => re.test(label))?.[1];
+
 export function StatusSteps({ steps }: { steps: ClaimCard["steps"] }) {
   const current = steps.findIndex((x) => !x.done);
   return (
@@ -105,10 +120,16 @@ export default function ClaimCardView({
           <div className="no-scrollbar mt-2.5 flex gap-2.5 overflow-x-auto px-5 pb-1">
             {card.evidence.map((e, k) => {
               const EIcon = iconFor(e.label);
+              const photo = imageFor(e.label);
               return (
                 <div key={e.label + e.value} className="w-[104px] shrink-0">
-                  <div className={`grid aspect-square place-items-center rounded-2xl bg-gradient-to-br ${TINTS[k % TINTS.length]}`}>
-                    <EIcon size={30} strokeWidth={1.4} className="text-black/65" />
+                  <div className={`grid aspect-square place-items-center overflow-hidden rounded-2xl ${photo ? "bg-[#f5f5f3]" : `bg-gradient-to-br ${TINTS[k % TINTS.length]}`}`}>
+                    {photo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`/demo/${photo}.webp`} alt="" className="h-[86%] w-[86%] object-contain mix-blend-multiply" />
+                    ) : (
+                      <EIcon size={30} strokeWidth={1.4} className="text-black/65" />
+                    )}
                   </div>
                   <div className="mt-1.5 line-clamp-2 text-center text-[12px] leading-tight font-semibold">{e.value}</div>
                   <div className="text-center text-[11px] leading-tight text-black/45">{e.label}</div>
@@ -134,7 +155,8 @@ export default function ClaimCardView({
         <div className="mx-5 mt-4 rounded-2xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_8px_20px_-12px_rgba(0,0,0,0.15)]">
           <div className="flex items-center justify-between px-4 py-3">
             <button onClick={() => setShowLetter((v) => !v)} className="flex items-center gap-2.5 text-left">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#e9f6ef] to-[#d6efe2] text-emerald"><PenLine size={16} /></span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/demo/pen.webp" alt="" className="h-10 w-10 rounded-xl bg-[#f5f5f3] object-contain p-0.5 mix-blend-multiply" />
               <span>
                 <span className="block text-[13px] font-semibold">Letter to {card.recipient}</span>
                 <span className="block text-[11px] text-black/45">{showLetter ? "Tap to hide" : "Tap to read"}</span>

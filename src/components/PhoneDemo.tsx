@@ -1,16 +1,13 @@
 "use client";
 
-import {
-  Bell, Bookmark, Building2, CalendarDays, Clock, FileText, Gauge, Keyboard, MapPin, Mic, PenLine,
-  Percent, Plane, Plus, Receipt, Repeat, Scale, Send, Store, Wallet, type LucideIcon,
-} from "lucide-react";
+import { Bookmark, CalendarDays, Keyboard, Mic, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
-interface Tile { icon: LucideIcon; title: string; sub: string; tint: string }
-interface Step { icon: LucideIcon; title: string; meta: string; body: string }
+interface Tile { img: string; title: string; sub: string }
+interface Step { img: string; title: string; meta: string; body: string }
 interface Scene {
   chip: string;
-  chipIcon: LucideIcon;
+  chipImg: string;
   prompt: string;
   reply: string;
   amount: string;
@@ -20,75 +17,77 @@ interface Scene {
   steps: Step[];
 }
 
+const img = (n: string) => `/demo/${n}.webp`;
+
 export const SCENES: Scene[] = [
   {
     chip: "Delayed flight",
-    chipIcon: Plane,
+    chipImg: "plane",
     prompt: "My Ryanair flight from Dublin to Barcelona on Nov 3 was 4 hours late",
     reply: "Good news. That flight qualifies.",
     amount: "$270",
     amountNote: "€250 under EU261 · claim by Nov 2032",
     tilesTitle: "What I checked",
     tiles: [
-      { icon: Plane, title: "FR1234", sub: "Ryanair", tint: "from-[#e9f6ef] to-[#d6efe2]" },
-      { icon: Clock, title: "4h 12m", sub: "Arrival delay", tint: "from-[#f4f1ea] to-[#e9e3d6]" },
-      { icon: MapPin, title: "1,485 km", sub: "DUB → BCN", tint: "from-[#eef2f7] to-[#dfe6ef]" },
-      { icon: Scale, title: "EU261", sub: "Article 7", tint: "from-[#e9f6ef] to-[#d6efe2]" },
+      { img: "plane", title: "FR1234", sub: "Ryanair" },
+      { img: "clock", title: "4h 12m", sub: "Arrival delay" },
+      { img: "globe", title: "1,485 km", sub: "DUB → BCN" },
+      { img: "gavel", title: "EU261", sub: "Article 7" },
     ],
     steps: [
-      { icon: PenLine, title: "Draft the claim", meta: "Ready now", body: "Letter to Ryanair citing EU261 and the Sturgeon ruling" },
-      { icon: Send, title: "File it", meta: "1 tap", body: "Sent to Ryanair's claims team with your evidence" },
-      { icon: Bell, title: "Follow up", meta: "Day 14", body: "Escalate to the Irish regulator if they stall" },
-      { icon: Wallet, title: "Get paid", meta: "$270", body: "Straight to your account" },
+      { img: "pen", title: "Draft the claim", meta: "Ready now", body: "Letter to Ryanair citing EU261 and the Sturgeon ruling" },
+      { img: "send", title: "File it", meta: "1 tap", body: "Sent to Ryanair's claims team with your evidence" },
+      { img: "bell", title: "Follow up", meta: "Day 14", body: "Escalate to the Irish regulator if they stall" },
+      { img: "wallet", title: "Get paid", meta: "$270", body: "Straight to your account" },
     ],
   },
   {
     chip: "Unpaid invoice",
-    chipIcon: Receipt,
+    chipImg: "invoice",
     prompt: "Northwind hasn't paid my £1,800 invoice. It's 45 days overdue",
     reply: "You can claim more than the invoice.",
     amount: "$2,410",
     amountNote: "£1,800 + £27 interest + £70 late fee",
     tilesTitle: "What you're owed",
     tiles: [
-      { icon: FileText, title: "£1,800", sub: "Invoice", tint: "from-[#f4f1ea] to-[#e9e3d6]" },
-      { icon: Percent, title: "£27", sub: "12% statutory", tint: "from-[#e9f6ef] to-[#d6efe2]" },
-      { icon: Receipt, title: "£70", sub: "Fixed late fee", tint: "from-[#eef2f7] to-[#dfe6ef]" },
-      { icon: Building2, title: "UK law", sub: "Late Payment Act", tint: "from-[#e9f6ef] to-[#d6efe2]" },
+      { img: "invoice", title: "£1,800", sub: "Invoice" },
+      { img: "coins", title: "£27", sub: "12% statutory" },
+      { img: "receipt", title: "£70", sub: "Fixed late fee" },
+      { img: "court", title: "UK law", sub: "Late Payment Act" },
     ],
     steps: [
-      { icon: Bell, title: "Friendly nudge", meta: "Today", body: "Polite reminder with the invoice attached" },
-      { icon: PenLine, title: "Firm reminder", meta: "Day 7", body: "Adds interest and the late fee" },
-      { icon: Scale, title: "Formal demand", meta: "Day 14", body: "Letter before action, 14 days to pay" },
-      { icon: Wallet, title: "Get paid", meta: "$2,410", body: "Or file a small claim" },
+      { img: "bell", title: "Friendly nudge", meta: "Today", body: "Polite reminder with the invoice attached" },
+      { img: "pen", title: "Firm reminder", meta: "Day 7", body: "Adds interest and the late fee" },
+      { img: "gavel", title: "Formal demand", meta: "Day 14", body: "Letter before action, 14 days to pay" },
+      { img: "wallet", title: "Get paid", meta: "$2,410", body: "Or file a small claim" },
     ],
   },
   {
     chip: "Adobe refund",
-    chipIcon: Repeat,
+    chipImg: "card",
     prompt: "Adobe charged me $59.99 after I cancelled",
     reply: "Let's get that back.",
     amount: "$59.99",
     amountNote: "Adobe refunds within 14 days · high odds",
     tilesTitle: "Your refund playbook",
     tiles: [
-      { icon: Store, title: "Adobe", sub: "Creative Cloud", tint: "from-[#fbeceb] to-[#f3d9d6]" },
-      { icon: CalendarDays, title: "14 days", sub: "Refund window", tint: "from-[#f4f1ea] to-[#e9e3d6]" },
-      { icon: Gauge, title: "High", sub: "Success odds", tint: "from-[#e9f6ef] to-[#d6efe2]" },
-      { icon: Send, title: "Live chat", sub: "Best channel", tint: "from-[#eef2f7] to-[#dfe6ef]" },
+      { img: "card", title: "$59.99", sub: "Adobe charge" },
+      { img: "calendar", title: "14 days", sub: "Refund window" },
+      { img: "thumbs", title: "High", sub: "Success odds" },
+      { img: "chat", title: "Live chat", sub: "Best channel" },
     ],
     steps: [
-      { icon: PenLine, title: "Refund request", meta: "Ready now", body: "Cites the charge date and your cancellation" },
-      { icon: Send, title: "Send to Adobe", meta: "Live chat", body: "Paste it in, or email support" },
-      { icon: Bell, title: "Follow up", meta: "Day 5", body: "Escalate or dispute the charge" },
-      { icon: Wallet, title: "Refunded", meta: "$59.99", body: "Back on your card" },
+      { img: "pen", title: "Refund request", meta: "Ready now", body: "Cites the charge date and your cancellation" },
+      { img: "chat", title: "Send to Adobe", meta: "Live chat", body: "Paste it in, or email support" },
+      { img: "bell", title: "Follow up", meta: "Day 5", body: "Escalate or dispute the charge" },
+      { img: "wallet", title: "Refunded", meta: "$59.99", body: "Back on your card" },
     ],
   },
 ];
 
 type Phase = "idle" | "typing" | "thinking" | "answer";
 
-export function useScene(count: number) {
+function useScene(count: number) {
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
   const [tick, setTick] = useState(0);
@@ -117,6 +116,11 @@ function Typed({ text }: { text: string }) {
   );
 }
 
+function Photo({ name, className = "" }: { name: string; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={img(name)} alt="" draggable={false} className={`object-contain mix-blend-multiply ${className}`} />;
+}
+
 function Answer({ s }: { s: Scene }) {
   return (
     <div className="animate-drift px-4 pt-1 pb-24" style={{ ["--drift" as string]: "-120px" }}>
@@ -127,11 +131,11 @@ function Answer({ s }: { s: Scene }) {
       </div>
 
       <h4 className="animate-rise mt-5 text-[13px] font-semibold tracking-[-0.01em]" style={{ animationDelay: "0.25s" }}>{s.tilesTitle}</h4>
-      <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-hidden px-4">
+      <div className="-mx-4 mt-2 flex gap-2 overflow-hidden px-4">
         {s.tiles.map((t, k) => (
-          <div key={t.title} className="animate-rise w-[76px] shrink-0" style={{ animationDelay: `${0.32 + k * 0.08}s` }}>
-            <div className={`grid aspect-square place-items-center rounded-2xl bg-gradient-to-br ${t.tint} shadow-[inset_0_0_0_1px_rgba(0,0,0,0.03)]`}>
-              <t.icon size={26} strokeWidth={1.5} className="text-black/70" />
+          <div key={t.title} className="animate-rise w-[78px] shrink-0" style={{ animationDelay: `${0.32 + k * 0.08}s` }}>
+            <div className="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-[#f5f5f3]">
+              <Photo name={t.img} className="h-[86%] w-[86%]" />
             </div>
             <div className="mt-1.5 text-center text-[10.5px] leading-tight font-semibold">{t.title}</div>
             <div className="text-center text-[9.5px] leading-tight text-black/45">{t.sub}</div>
@@ -146,17 +150,19 @@ function Answer({ s }: { s: Scene }) {
             <div key={st.title} className="flex flex-1 items-center last:flex-none">
               <div className="flex flex-col items-center gap-1">
                 <span className={`text-[9px] ${k === 0 ? "text-black" : "text-black/35"}`}>{k + 1}</span>
-                <st.icon size={15} strokeWidth={1.6} className={k === 0 ? "text-emerald" : "text-black/30"} />
+                <span className={`h-5 w-5 overflow-hidden rounded-full ${k === 0 ? "" : "opacity-40 grayscale"}`}>
+                  <Photo name={st.img} className="h-full w-full" />
+                </span>
               </div>
               {k < s.steps.length - 1 && <span className="mx-1.5 mt-3 h-px flex-1 bg-black/10" />}
             </div>
           ))}
         </div>
-        <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-hidden px-4">
+        <div className="-mx-4 mt-3 flex gap-2 overflow-hidden px-4">
           {s.steps.map((st, k) => (
             <div key={st.title} className="animate-rise w-[150px] shrink-0 rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_6px_18px_-8px_rgba(0,0,0,0.12)]" style={{ animationDelay: `${0.7 + k * 0.1}s` }}>
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#e9f6ef] to-[#d6efe2]">
-                <st.icon size={18} strokeWidth={1.6} className="text-emerald" />
+              <div className="grid h-14 w-full place-items-center overflow-hidden rounded-xl bg-[#f5f5f3]">
+                <Photo name={st.img} className="h-[90%]" />
               </div>
               <div className="mt-2 text-[11.5px] font-semibold">{st.title}</div>
               <div className="text-[10px] text-black/55">{st.meta}</div>
@@ -169,41 +175,78 @@ function Answer({ s }: { s: Scene }) {
   );
 }
 
-export function PhoneScreen({ s, phase }: { s: Scene; phase: Phase }) {
+function StatusBar() {
   return (
-    <div className="relative h-full overflow-hidden rounded-[44px] bg-white">
-      <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 pt-5 pb-3">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#d9b99b] to-[#8a5a3b] text-[10px] font-semibold text-white">M</span>
-        <div className="flex gap-3 text-black/60">
-          <Bookmark size={15} strokeWidth={1.7} />
-          <CalendarDays size={15} strokeWidth={1.7} />
+    <div className="absolute inset-x-0 top-0 z-30 flex h-[50px] items-center justify-between px-[30px] pt-[6px] text-[15px] font-semibold tracking-[-0.01em] text-black">
+      <span className="w-[54px] text-center">9:41</span>
+      <span className="flex items-center gap-[5px]">
+        <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor" /><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor" /><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor" /></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0L8 11.5Z" fill="currentColor" /><path d="M3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.3 1.3a4.7 4.7 0 0 0-6.6 0L3.4 6.8Z" fill="currentColor" /><path d="M1.2 4.6a9.6 9.6 0 0 1 13.6 0l-1.3 1.3a7.8 7.8 0 0 0-11 0L1.2 4.6Z" fill="currentColor" /></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" aria-hidden><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" stroke="currentColor" strokeOpacity="0.35" fill="none" /><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor" /><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fillOpacity="0.4" /></svg>
+      </span>
+    </div>
+  );
+}
+
+function Screen({ s, phase }: { s: Scene; phase: Phase }) {
+  return (
+    <div className="relative h-full overflow-hidden rounded-[47px] bg-white">
+      <StatusBar />
+      <div className="absolute top-[11px] left-1/2 z-40 h-[30px] w-[100px] -translate-x-1/2 rounded-full bg-black" />
+
+      <div className="absolute inset-x-0 top-[50px] z-20 flex items-center justify-between px-5 py-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={img("avatar")} alt="" className="h-8 w-8 rounded-full object-cover" />
+        <div className="flex gap-3.5 text-black/70">
+          <Bookmark size={17} strokeWidth={1.7} />
+          <CalendarDays size={17} strokeWidth={1.7} />
         </div>
       </div>
 
       {phase === "thinking" && (
-        <div className="animate-think absolute inset-x-0 top-0 z-0 h-[62%] bg-gradient-to-b from-[#a9b3ad] via-[#c9d1cc] to-white">
-          <div className="animate-shimmer h-full w-full bg-gradient-to-b from-transparent via-white/20 to-transparent" />
+        <div className="animate-think absolute inset-x-0 top-0 z-0 h-[62%] bg-gradient-to-b from-[#a9b3ad] via-[#cdd5d0] to-white">
+          <div className="animate-shimmer h-full w-full bg-gradient-to-b from-transparent via-white/25 to-transparent" />
         </div>
       )}
 
       {(phase === "typing" || phase === "thinking") && (
-        <div className="absolute inset-x-6 bottom-[96px] z-10">
+        <div className="absolute inset-x-7 bottom-[104px] z-10">
           <Typed text={s.prompt} />
         </div>
       )}
 
       {phase === "answer" && (
-        <div className="absolute inset-0 top-[56px] z-10 overflow-hidden">
+        <div className="absolute inset-0 top-[100px] z-10 overflow-hidden">
           <Answer s={s} />
         </div>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-between bg-gradient-to-t from-white via-white to-white/0 px-5 pt-6 pb-6">
-        <Plus size={17} strokeWidth={1.7} className="text-black/70" />
-        <span className={`grid h-9 w-[64px] place-items-center rounded-full text-white transition-colors duration-500 ${phase === "typing" ? "bg-emerald" : "bg-ink"}`}>
-          <Mic size={15} />
-        </span>
-        <Keyboard size={17} strokeWidth={1.7} className="text-black/70" />
+      <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-white via-white to-white/0 px-6 pt-6 pb-[30px]">
+        <div className="flex items-center justify-between">
+          <Plus size={19} strokeWidth={1.7} className="text-black/75" />
+          <span className={`grid h-10 w-[68px] place-items-center rounded-full text-white transition-colors duration-500 ${phase === "typing" ? "bg-emerald" : "bg-ink"}`}>
+            <Mic size={16} />
+          </span>
+          <Keyboard size={19} strokeWidth={1.7} className="text-black/75" />
+        </div>
+        <div className="mx-auto mt-4 h-[5px] w-[120px] rounded-full bg-black" />
+      </div>
+    </div>
+  );
+}
+
+function IPhone({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <span className="absolute top-[118px] -left-[3px] h-[30px] w-[4px] rounded-l-md bg-gradient-to-b from-[#c9c9cc] to-[#9d9da2]" />
+      <span className="absolute top-[170px] -left-[3px] h-[56px] w-[4px] rounded-l-md bg-gradient-to-b from-[#c9c9cc] to-[#9d9da2]" />
+      <span className="absolute top-[236px] -left-[3px] h-[56px] w-[4px] rounded-l-md bg-gradient-to-b from-[#c9c9cc] to-[#9d9da2]" />
+      <span className="absolute top-[190px] -right-[3px] h-[88px] w-[4px] rounded-r-md bg-gradient-to-b from-[#c9c9cc] to-[#9d9da2]" />
+      <span className="absolute top-[400px] -right-[3px] h-[44px] w-[4px] rounded-r-md bg-gradient-to-b from-[#c9c9cc] to-[#9d9da2]" />
+      <div className="relative h-[690px] w-[336px] rounded-[60px] bg-gradient-to-br from-[#e8e8ea] via-[#a9a9ae] to-[#d9d9dc] p-[3px] shadow-[0_2px_4px_rgba(0,0,0,0.06),0_40px_80px_-24px_rgba(15,81,50,0.28),0_70px_140px_-40px_rgba(0,0,0,0.3)]">
+        <div className="h-full w-full rounded-[57px] bg-[#0b0b0c] p-[10px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -214,25 +257,24 @@ export default function PhoneDemo() {
   const s = SCENES[i];
   return (
     <div className="flex flex-col items-center">
-      <div className="relative h-[640px] w-[300px] rounded-[48px] bg-white p-[3px] shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_4px_rgba(0,0,0,0.03),0_30px_80px_-20px_rgba(15,81,50,0.22),0_60px_120px_-40px_rgba(0,0,0,0.18)]">
-        <span className="absolute top-[120px] -right-[2px] h-16 w-[3px] rounded-r bg-black/[0.06]" />
-        <PhoneScreen key={i} s={s} phase={phase} />
-      </div>
+      <IPhone>
+        <Screen key={i} s={s} phase={phase} />
+      </IPhone>
 
-      <div className="fade-x mt-7 w-[340px] overflow-hidden">
+      <div className="fade-x mt-8 w-[360px] overflow-hidden">
         <div
           className="flex gap-2 transition-transform duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)]"
-          style={{ transform: `translateX(calc(170px - ${i * 128 + 60}px))` }}
+          style={{ transform: `translateX(${180 - (i * 148 + 70)}px)` }}
         >
           {SCENES.map((sc, k) => (
             <button
               key={sc.chip}
               onClick={() => go(k)}
-              className={`flex w-[120px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-medium whitespace-nowrap transition ${
+              className={`flex w-[140px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-medium whitespace-nowrap transition ${
                 k === i ? "bg-white text-black shadow-[0_1px_2px_rgba(0,0,0,0.06),0_6px_16px_-6px_rgba(0,0,0,0.15)]" : "text-black/40"
               }`}
             >
-              <sc.chipIcon size={14} className={k === i ? "text-emerald" : ""} />
+              <Photo name={sc.chipImg} className={`h-5 w-5 ${k === i ? "" : "opacity-50 grayscale"}`} />
               {sc.chip}
             </button>
           ))}
