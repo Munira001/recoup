@@ -64,6 +64,20 @@ ${sign(f.name)}`;
 export function subscriptionLetter(f: Record<string, string>, m: Merchant): string {
   const amount = f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : "the latest charge";
   const reason = f.reason || "I did not intend to renew and have not used the service since the charge";
+  const cancelFirst = f.wantsCancel === "true" && !/after cancelling/.test(f.reason ?? "");
+  if (cancelFirst) {
+    return `Subject: Cancellation and refund request: ${m.name}
+
+Hello ${m.name} Support,
+
+Please cancel my ${m.name} subscription${f.email ? ` (${f.email})` : ""} with immediate effect and confirm the cancellation in writing.
+
+I'm also requesting a full refund of ${amount}${f.chargeDate ? ` charged on ${f.chargeDate}` : ""}. Reason: ${reason}.
+
+Please reverse the charge to my original payment method. If a refund is not possible, please explain why in writing so I can consider disputing the charge with my card issuer.
+
+${sign(f.name)}`;
+  }
   return `Subject: Refund request: ${m.name} charge${f.chargeDate ? ` on ${f.chargeDate}` : ""}
 
 Hello ${m.name} Support,

@@ -60,8 +60,8 @@ export default function Home() {
             reminder plan that ends with a formal letter before action. Clients pay faster when the numbers are exact.
           </Section>
           <Section n={3} title="Subscription refunds" icon={Repeat}>
-            Charged after you cancelled? Recoup knows the refund rules for Amazon Prime, Adobe, Apple, Google Play, Netflix, Spotify, Disney+, Microsoft,
-            Audible and gyms, the channel that works best, and the words that get a yes.
+            Charged after you cancelled, or want out? Recoup knows the refund and cancellation rules for Netflix, Spotify, Amazon Prime, ChatGPT, Adobe,
+            Apple, Hulu, Uber One, gyms and more, and writes a request for any other company too.
           </Section>
 
           <h3 id="pricing" className="mt-14 scroll-mt-20 text-[20px] font-semibold tracking-[-0.02em] text-ink">Pricing</h3>

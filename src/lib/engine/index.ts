@@ -6,7 +6,7 @@ import { assessInvoice } from "./invoice";
 import { flightLetter, invoiceLetter, subscriptionLetter } from "./letters";
 import { complete, llmEnabled, parseJsonLoose } from "./llm";
 import { parseDate, parseDaysOverdue, parseDelayMinutes, parseFlightNumber, parseMoney, parseRoute } from "./parse";
-import { MERCHANTS, findMerchant } from "./subscriptions";
+import { MERCHANTS, extractMerchantName, findMerchant, resolveMerchant } from "./subscriptions";
 import {
   formatMoney,
   newClaimId,
@@ -41,7 +41,7 @@ const START_SUGGESTIONS = [
 
 const FLIGHT_RE = /\b(flight|flew|airline|airport|boarding|landed|ryanair|easyjet|lufthansa|british airways|klm|air france|wizz|vueling|iberia|emirates|united|delta)\b/i;
 const INVOICE_RE = /\b(invoice|client|owes me|owe me|unpaid|freelanc|contractor|net ?30|net ?60|hasn't paid|hasnt paid|not paid me|payment terms)\b/i;
-const SUB_RE = /\b(subscription|subscribed|renew|renewal|charged|charge|refund|membership|cancel(?:led)? my|trial)\b/i;
+const SUB_RE = /\b(subscription|subscribed|renew|renewal|charged|charge|refund|membership|cancel(?:led)? my|cancel|unsubscribe|trial)\b/i;
 
 function classify(text: string): ClaimType | undefined {
   const flightNo = parseFlightNumber(text);
@@ -124,7 +124,14 @@ function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null
     else if (/\b(eu|europe|germany|france|spain|ireland|netherlands|italy)\b/i.test(text)) f.jurisdiction = "EU";
   } else if (type === "subscription") {
     const m = findMerchant(text) ?? (llm?.merchant ? findMerchant(llm.merchant) : undefined);
-    if (m) f.merchant = m.id;
+    if (m) {
+      f.merchant = m.id;
+      delete f.merchantName;
+    } else {
+      const short = f.awaitingMerchant && /^[\w+&.' -]{2,30}$/.test(text.trim()) && text.trim().split(/\s+/).length <= 3 ? text.trim() : undefined;
+      set("merchantName", extractMerchantName(text) ?? llm?.merchant ?? short);
+    }
+    if (/\b(cancel|unsubscribe)\b/i.test(text)) f.wantsCancel = "true";
     const money = parseMoney(text);
     set("amount", money?.amount ?? llm?.amount);
     set("currency", money?.currency ?? llm?.currency);
@@ -293,31 +300,37 @@ function handleInvoice(state: EngineState): Omit<EngineResponse, "state"> {
 
 function handleSubscription(state: EngineState): Omit<EngineResponse, "state"> {
   const f = state.fields;
-  const m = MERCHANTS.find((x) => x.id === f.merchant);
+  const m = resolveMerchant(f);
   if (!m) {
+    f.awaitingMerchant = "true";
     return {
-      reply: "Which company charged you? I have refund playbooks for Amazon Prime, Adobe, Apple, Google Play, Netflix, Spotify, Disney+, Microsoft, Audible and gyms.",
+      reply: "Which company charged you? Any company works: streaming, apps, software, gyms, delivery memberships and more.",
       card: null,
-      suggestions: ["Adobe", "Amazon Prime", "Spotify", "My gym"],
+      suggestions: ["Netflix", "ChatGPT Plus", "Amazon Prime", "My gym"],
     };
   }
+  delete f.awaitingMerchant;
+  const cancelFirst = f.wantsCancel === "true" && !/after cancelling/.test(f.reason ?? "");
   const amountUsd = f.amount ? toUsd(Number(f.amount), f.currency || "USD") : null;
   const odds = { high: "High", medium: "Medium", low: "Low" }[m.odds];
   const c = card(state, "subscription", "eligible", {
-    title: amountUsd ? `Get ${usd(amountUsd)} back from ${m.name}` : `Refund from ${m.name}`,
+    title: amountUsd ? `Get ${usd(amountUsd)} back from ${m.name}` : cancelFirst ? `Cancel ${m.name} and get a refund` : `Refund from ${m.name}`,
     subtitle: `Chance of success: ${odds}`,
     amountUsd,
     amountLocal: f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : null,
     legalBasis: m.policy,
     evidence: [
       { label: "Merchant", value: m.name },
+      ...(cancelFirst ? [{ label: "How to cancel", value: m.cancel }] : []),
       { label: "Where to send", value: m.channel },
       { label: "Strategy", value: m.tip },
     ],
     recipient: m.name,
   });
   return {
-    reply: `${m.policy} Your chance of success is ${odds.toLowerCase()}. Want me to draft the refund request?`,
+    reply: cancelFirst
+      ? `To cancel ${m.name}: ${m.cancel.replace(/\.$/, "")}. ${m.policy} Your chance of a refund is ${odds.toLowerCase()}. Want me to draft the cancellation and refund request?`
+      : `${m.policy} Your chance of success is ${odds.toLowerCase()}. Want me to draft the refund request?`,
     card: c,
     suggestions: ["Draft my claim letter"],
   };
@@ -411,7 +424,7 @@ function draft(state: EngineState): Omit<EngineResponse, "state"> | null {
     const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
     letter = invoiceLetter(f, a, a.daysOverdue >= 21 ? "demand" : "reminder");
   } else {
-    letter = subscriptionLetter(f, MERCHANTS.find((m) => m.id === f.merchant)!);
+    letter = subscriptionLetter(f, resolveMerchant(f)!);
   }
   const next = card(state, c.type, "drafted", { ...c, letter });
   return {
@@ -489,7 +502,7 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
   } else {
     const quick = state.type === "flight" ? parseFlightNumber(text) || parseDate(text) || parseDelayMinutes(text) || /cancel/i.test(text) || parseRoute(text).from
       : state.type === "invoice" ? parseMoney(text) || parseDaysOverdue(text)
-      : findMerchant(text);
+      : findMerchant(text) || extractMerchantName(text) || state.fields.awaitingMerchant;
     mergeFields(state, text, quick ? null : await llmExtract(text, history));
   }
 
