@@ -177,7 +177,7 @@ export default function ClaimCardView({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/demo/pen.webp" alt="" className="h-10 w-10 rounded-xl bg-[#f5f5f3] object-contain p-0.5 mix-blend-multiply" />
               <span>
-                <span className="block text-[13px] font-semibold">Letter to {card.recipient}</span>
+                <span className="block text-[13px] font-semibold">Letter to {card.recipient?.replace(/^Your /, "your ")}</span>
                 <span className="block text-[11px] text-black/45">{showLetter ? "Tap to hide" : "Tap to read"}</span>
               </span>
             </button>
