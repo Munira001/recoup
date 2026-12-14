@@ -243,7 +243,7 @@ async def handle_commit(ctx: Context, sender: str, msg: CommitPayment):
 @payment_proto.on_message(RejectPayment)
 async def handle_reject(ctx: Context, sender: str, msg: RejectPayment):
     ctx.logger.info(f"fee rejected by {sender}: {msg.reason}")
-    await ctx.send(sender, _reply("No problem. You can pay the success fee later from your Recoup dashboard.", None))
+    await ctx.send(sender, _reply("No problem. Nothing has been charged.", None))
 
 
 @chat_proto.on_message(ChatAcknowledgement)
