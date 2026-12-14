@@ -42,7 +42,7 @@ export default function Home() {
         <section id="how-it-works" className="mx-auto max-w-[880px] scroll-mt-20 px-6 pt-16">
           <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">See how it works</h2>
           <p className="mx-auto mt-2 max-w-[520px] text-center text-[15px] text-black/50">
-            One minute, real app: a delayed flight, an unpaid invoice and a subscription refund, each from one sentence to a claim.
+            A narrated walkthrough of the real app: a delayed flight, an unpaid invoice and a subscription refund, each from one sentence to a claim.
           </p>
           <div className="mt-6 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.25)]">
             <video

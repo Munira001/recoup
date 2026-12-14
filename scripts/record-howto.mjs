@@ -46,41 +46,56 @@ async function newClaim() {
   await wait(0.6);
 }
 
+const D = JSON.parse(fs.readFileSync("/tmp/vo/durations.json", "utf8"));
+const marks = [];
+async function say(i, step, text) {
+  await caption(step, text);
+  const t = Date.now();
+  marks.push({ i, t });
+  return t;
+}
+async function hold(i, start, pad = 0.7) {
+  const rem = (D[i] + pad) * 1000 - (Date.now() - start);
+  if (rem > 0) await page.waitForTimeout(rem);
+}
+
 await cdp.send("Page.startScreencast", { format: "jpeg", quality: 85, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
 const t0 = Date.now();
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
-await caption("", "Recoup gets back money you're owed: flights, invoices, subscriptions");
-await wait(4.5);
+await wait(0.5);
+let s0 = await say(0, "", "Recoup gets back money you're owed: flights, invoices, subscriptions");
+await hold(0, s0);
 await page.goto(BASE + "/chat", { waitUntil: "networkidle" });
-await caption(1, "Say what happened in one sentence");
-await wait(1);
+s0 = await say(1, 1, "Say what happened in one sentence");
 await ask("My Ryanair flight FR1234 from Dublin to Barcelona on Nov 3 was 4 hours late");
-await caption(2, "Recoup checks the flight and the law, and shows what you're owed");
-await wait(5.5);
+await hold(1, s0, 0.2);
+s0 = await say(2, 2, "Recoup checks the flight and the law, and shows what you're owed");
+await hold(2, s0);
 await click("Draft my claim letter");
-await caption(3, "It writes the claim letter, citing the exact law");
-await wait(2.5);
-await page.mouse.wheel(0, 500); await wait(2.5);
-await page.mouse.wheel(0, 700); await wait(2.5);
-await caption(4, "Send it in one tap. Recoup follows up and escalates if they refuse");
-await wait(4);
+s0 = await say(3, 3, "It writes the claim letter, citing the exact law");
+await wait(1.5);
+await page.mouse.wheel(0, 500);
+await hold(3, s0);
+await page.mouse.wheel(0, 700);
+s0 = await say(4, 4, "Send it in one tap. Recoup follows up and escalates if they refuse");
+await hold(4, s0);
 await newClaim();
-await caption(5, "Works for any airline, anywhere in the world");
+s0 = await say(5, 5, "Works for any airline, anywhere in the world");
 await ask("Kenya Airways KQ9874 from Nairobi to Lagos on Nov 3 was 6 hours late");
-await wait(5);
+await hold(5, s0, 1.2);
 await newClaim();
-await caption(6, "Unpaid invoices: legal interest and late fees added for you");
+s0 = await say(6, 6, "Unpaid invoices: legal interest and late fees added for you");
 await ask("Northwind Ltd hasn't paid my £1,800 invoice, 45 days overdue. I'm in London");
-await wait(5);
+await hold(6, s0, 1.5);
 await newClaim();
-await caption(7, "Any subscription: refunds and cancellations");
+s0 = await say(7, 7, "Any subscription: refunds and cancellations");
 await ask("Netflix charged me $15.49 after I cancelled");
-await wait(5);
+await hold(7, s0, 1.5);
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.locator("#pricing").scrollIntoViewIfNeeded();
 await page.mouse.wheel(0, 120);
-await caption("", "Free to check. 20% only if you get paid. getrecoup.vercel.app");
-await wait(4.5);
+s0 = await say(8, "", "Free to check. 20% only if you get paid. getrecoup.vercel.app");
+await hold(8, s0, 1.2);
 const end = Date.now();
 clearInterval(keepAlive);
 await cdp.send("Page.stopScreencast");
@@ -100,6 +115,12 @@ console.log("frames", sel.length, "secs", ((end - t0) / 1000).toFixed(1));
 const dest = "public/demo/how-it-works.mp4";
 execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", `${out}/list.txt`,
   "-vf", `fps=30,scale=${W}:${H}:flags=lanczos,format=yuv420p`, "-c:v", "libx264", "-preset", "slow",
-  "-crf", "24", "-movflags", "+faststart", dest]);
+  "-crf", "24", "-an", "/tmp/howto/silent.mp4"]);
+const v0 = sel[0].t;
+const inputs = marks.flatMap((m) => ["-i", `/tmp/vo/${m.i}.mp3`]);
+const filters = marks.map((m, k) => `[${k + 1}:a]adelay=${Math.max(0, Math.round(m.t - v0))}:all=1[a${k}]`).join(";");
+const mix = `${filters};${marks.map((_, k) => `[a${k}]`).join("")}amix=inputs=${marks.length}:normalize=0,apad[a]`;
+execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "/tmp/howto/silent.mp4", ...inputs, "-filter_complex", mix,
+  "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", dest]);
 execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", "9", "-i", dest, "-frames:v", "1", "-q:v", "80", "public/demo/how-it-works-poster.webp"]);
 console.log("done", fs.statSync(dest).size);
