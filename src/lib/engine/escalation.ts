@@ -1,5 +1,5 @@
 import { findAirport } from "./airports";
-import { assessInvoice } from "./invoice";
+import { assessInvoice, COURTS, invoiceJurisdiction } from "./invoice";
 import { invoiceLetter } from "./letters";
 import { resolveMerchant } from "./subscriptions";
 import { formatMoney, type ClaimCard, type EvidenceItem } from "./types";
@@ -24,7 +24,14 @@ const FLIGHT_BODIES: Record<string, [string, string]> = {
   NL: ["the ILT, the Dutch transport inspectorate", "Submit it through the passenger rights form on ilent.nl."],
   PT: ["ANAC, Portugal's civil aviation authority", "Submit it through the complaints portal on anac.pt."],
   BE: ["the FPS Mobility and Transport passenger rights service", "Submit it through the complaint form on mobilit.belgium.be."],
+  CA: ["the Canadian Transportation Agency (CTA)", "Submit it through the air travel complaint form on otc-cta.gc.ca. It's free."],
+  US: ["the U.S. Department of Transportation's Office of Aviation Consumer Protection", "Submit it through the air travel complaint form on transportation.gov/airconsumer. Airlines must respond to DOT complaints."],
+  IN: ["AirSewa, India's Ministry of Civil Aviation grievance portal", "Submit it on airsewa.gov.in, or call the National Consumer Helpline on 1915."],
+  BR: ["consumidor.gov.br and ANAC", "Submit it on consumidor.gov.br, the government platform airlines answer within 10 days."],
+  NG: ["the NCAA Consumer Protection Directorate", "Send it to the Nigerian Civil Aviation Authority's consumer protection desk (contacts on ncaa.gov.ng), or visit their airport office."],
 };
+
+const REGIME_COUNTRY: Record<string, string> = { APPR: "CA", US_DOT: "US", DGCA: "IN" };
 
 function refusedPhrase(f: Record<string, string>, who: string) {
   return f.escalationReason === "refused" ? `${who} rejected my claim` : `${who} has not responded within 14 days`;
@@ -33,11 +40,15 @@ function refusedPhrase(f: Record<string, string>, who: string) {
 export function buildEscalation(card: ClaimCard, f: Record<string, string>): Escalation {
   const sent = f.sentAt ? ` on ${f.sentAt.slice(0, 10)}` : "";
   if (card.type === "flight") {
-    const country = findAirport(f.from)?.country ?? "";
-    const [body, howTo] = FLIGHT_BODIES[country] ?? [
+    const country = REGIME_COUNTRY[f.regime ?? ""] ?? findAirport(f.from)?.country ?? "";
+    const european = f.regime === "EU261" || f.regime === "UK261";
+    const [body, howTo] = FLIGHT_BODIES[country] ?? (european ? [
       "the national enforcement body for air passenger rights",
       "Find the enforcement body for the departure country on the European Commission's air passenger rights page and submit it there.",
-    ];
+    ] : [
+      "your country's civil aviation authority or consumer protection agency",
+      "Search for the civil aviation authority's passenger complaint form in the country you departed from, and submit it there.",
+    ]);
     const airline = f.airline ?? "the airline";
     const what = f.cancelled === "true" ? "was cancelled" : `arrived ${(Number(f.delayMinutes) / 60).toFixed(1)} hours late`;
     const letter = `Subject: Complaint: ${airline} refused compensation for flight ${f.flightNumber} on ${f.date}
@@ -46,23 +57,23 @@ Dear Sir or Madam,
 
 I am asking you to review my claim against ${airline}. Flight ${f.flightNumber} from ${f.fromCity ?? f.from} to ${f.toCity ?? f.to} on ${f.date}${f.bookingRef ? ` (booking reference ${f.bookingRef})` : ""} ${what}.
 
-I claimed ${card.amountLocal ?? "the fixed compensation"} from ${airline}${sent} under ${card.legalBasis?.split(":")[0] ?? "Regulation (EC) No 261/2004"}. ${refusedPhrase(f, airline)}, and no evidence of extraordinary circumstances has been provided.
+I claimed ${card.amountLocal ?? (card.title.includes("refund") ? "a full refund" : card.title.includes("costs") ? "my delay costs" : "the compensation owed")} from ${airline}${sent} under ${card.legalBasis?.split(":")[0] ?? "the applicable passenger rights rules"}. ${refusedPhrase(f, airline)}, and no evidence that the disruption was outside their control has been provided.
 
-Please investigate and require ${airline} to pay the compensation owed. I've attached my booking confirmation, boarding pass and my original claim.
+Please investigate and require ${airline} to pay what is owed. I've attached my booking confirmation, boarding pass and my original claim.
 
 ${sign(f.name)}`;
     return {
       title: `Escalated: ${card.amountLocal ?? "compensation"} from ${airline}`,
       recipient: body.replace(/^the /, "").replace(/^./, (c) => c.toUpperCase()),
       letter,
-      howTo: `${howTo} If that fails too, you can claim through the small-claims court (EU: European Small Claims Procedure, up to €5,000; UK: Money Claim Online).`,
+      howTo: `${howTo} If that fails too, you can claim through the small-claims court${european ? " (EU: European Small Claims Procedure, up to €5,000; UK: Money Claim Online)" : f.regime === "MONTREAL" ? ". Under the Montreal Convention you can usually sue in your home country if the airline operates there" : " in your country"}.`,
       evidence: [{ label: "Escalation", value: body.replace(/^the /, "") }],
     };
   }
 
   if (card.type === "invoice") {
     const currency = f.currency || "USD";
-    const jurisdiction = (f.jurisdiction as "UK" | "EU" | "US") || (currency === "GBP" ? "UK" : currency === "EUR" ? "EU" : "US");
+    const jurisdiction = invoiceJurisdiction(f.jurisdiction, currency);
     const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
     const client = f.client || "[Client name]";
     if (card.letter?.startsWith("Subject: Payment reminder")) {
@@ -74,7 +85,7 @@ ${sign(f.name)}`;
         evidence: [{ label: "Escalation", value: "Formal demand with interest" }],
       };
     }
-    const court = { UK: "Money Claim Online (small claims track up to £10,000)", EU: "the European Small Claims Procedure (cross-border, up to €5,000) or your national small-claims court", US: "the small-claims court in your client's county (limits are $5,000 to $25,000 depending on the state)" }[jurisdiction];
+    const court = COURTS[jurisdiction];
     const inv = f.invoiceNumber ? `invoice ${f.invoiceNumber}` : "my invoice";
     const letter = `Subject: Letter before court action: ${inv}
 

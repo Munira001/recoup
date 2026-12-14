@@ -69,7 +69,10 @@ export interface EngineResponse {
   suggestions: string[];
 }
 
-export const USD_PER = { EUR: 1.08, GBP: 1.27, USD: 1 } as const;
+export const USD_PER = {
+  EUR: 1.08, GBP: 1.27, USD: 1, CAD: 0.73, AUD: 0.66, NZD: 0.6, INR: 0.012, NGN: 0.00065, GHS: 0.065, KES: 0.0077,
+  ZAR: 0.055, BRL: 0.18, MXN: 0.055, AED: 0.27, SAR: 0.27, TRY: 0.029, CHF: 1.13, SGD: 0.74, JPY: 0.0066,
+} as const;
 export type Currency = keyof typeof USD_PER;
 
 export function toUsd(amount: number, currency: string): number {
@@ -82,7 +85,7 @@ export function usd(n: number): string {
 }
 
 export function formatMoney(amount: number, currency: string): string {
-  const symbol: Record<string, string> = { EUR: "€", GBP: "£", USD: "$" };
+  const symbol: Record<string, string> = { EUR: "€", GBP: "£", USD: "$", CAD: "CA$", AUD: "A$", NZD: "NZ$", INR: "₹", NGN: "₦", GHS: "GH₵", KES: "KSh ", ZAR: "R", BRL: "R$", MXN: "MX$", SGD: "S$", JPY: "¥" };
   const s = symbol[currency.toUpperCase()];
   return s ? `${s}${amount.toLocaleString("en-US")}` : `${amount.toLocaleString("en-US")} ${currency}`;
 }

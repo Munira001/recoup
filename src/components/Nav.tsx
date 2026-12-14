@@ -11,7 +11,7 @@ export { ASI_ONE_URL, Logo, Mark, MENU_LINKS } from "./brand";
 const q = (t: string) => `/chat?q=${encodeURIComponent(t)}`;
 
 export const RECOVER_LINKS: [string, string, LucideIcon, string][] = [
-  ["Flight delays", "Up to $650 under EU261 and UK261", Plane, q("My flight was delayed")],
+  ["Flight delays", "EU, UK, Canada, US and worldwide rules", Plane, q("My flight was delayed")],
   ["Unpaid invoices", "Interest, late fees and demand letters", Receipt, q("A client hasn't paid my invoice")],
   ["Subscription refunds", "Netflix, Adobe, Spotify, Amazon and more", Repeat, q("I was charged for a subscription after cancelling")],
 ];

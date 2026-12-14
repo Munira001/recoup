@@ -15,7 +15,7 @@ README = """# Recoup: get your money back
 Recoup recovers money people are owed. Tell it what happened in one sentence and it checks the law, works out the amount, drafts the claim and tracks it until you're paid.
 
 ## What Recoup handles
-- **Delayed or cancelled flights**: EU261/UK261 compensation of $270-$650 per passenger. Checks the flight record, distance and delay, then drafts the airline claim.
+- **Delayed or cancelled flights, worldwide**: EU261/UK261 ($270-$650), Canada APPR (up to CA$1,000), US DOT and India DGCA refunds, and Montreal Convention delay costs for other international flights. Checks the flight record, applies the right rule, then drafts the airline claim.
 - **Unpaid invoices**: for freelancers and small businesses. Calculates statutory interest and late fees (UK Late Payment Act, EU Late Payment Directive), builds a 5-step reminder plan and drafts a formal demand letter.
 - **Subscription refunds**: refund playbooks for Amazon Prime, Adobe, Apple, Google Play, Netflix, Spotify, Disney+, Microsoft, Audible and gyms.
 
@@ -33,7 +33,7 @@ Recoup recovers money people are owed. Tell it what happened in one sentence and
 Free to check. No win, no fee.
 """
 
-KEYWORDS = "refund, flight delay compensation, EU261, UK261, cancelled flight, unpaid invoice, freelancer, debt collection, subscription refund, chargeback, consumer rights, money back"
+KEYWORDS = "refund, flight delay compensation, EU261, UK261, APPR, Montreal Convention, cancelled flight, unpaid invoice, freelancer, debt collection, subscription refund, chargeback, consumer rights, money back"
 
 
 def main() -> None:
@@ -63,7 +63,7 @@ def main() -> None:
         json={
             "name": "Recoup",
             "readme": README + f"\n\nWeb app: {web}\n\nKeywords: {KEYWORDS}",
-            "short_description": "Gets your money back: delayed-flight compensation (EU261/UK261), unpaid invoices and subscription refunds.",
+            "short_description": "Gets your money back: delayed-flight compensation worldwide (EU261, UK261, Canada, US, Montreal Convention), unpaid invoices and subscription refunds.",
         },
         timeout=30,
     )

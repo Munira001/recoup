@@ -5,24 +5,44 @@ import { formatMoney } from "./types";
 
 const sign = (name?: string) => `Kind regards,\n${name || "[Your name]"}`;
 
+const FLIGHT_LAW: Record<string, string> = {
+  EU261: "Regulation (EC) No 261/2004 (EU261) and the CJEU rulings in Sturgeon (C-402/07) and Nelson (C-581/10)",
+  UK261: "Regulation (EC) No 261/2004 as retained in UK law (UK261)",
+  APPR: "section 19 of Canada's Air Passenger Protection Regulations (SOR/2019-150)",
+  DGCA: "the DGCA Civil Aviation Requirements, Section 3, Series M, Part IV",
+  US_DOT: "the U.S. Department of Transportation's refund rule (14 CFR Part 260)",
+  MONTREAL: "Article 19 of the Montreal Convention 1999",
+};
+
 export function flightLetter(f: Record<string, string>, a: FlightAssessment): string {
-  const law = a.regime === "UK261"
-    ? "Regulation (EC) No 261/2004 as retained in UK law (UK261)"
-    : "Regulation (EC) No 261/2004 (EU261) and the CJEU rulings in Sturgeon (C-402/07) and Nelson (C-581/10)";
+  const law = FLIGHT_LAW[a.regime ?? ""] ?? a.legalBasis;
   const what = f.cancelled === "true"
-    ? "was cancelled with less than 14 days' notice"
+    ? "was cancelled"
     : `arrived at its destination ${(Number(f.delayMinutes) / 60).toFixed(1)} hours late`;
-  return `Subject: Compensation claim under ${a.regime}: flight ${f.flightNumber} on ${f.date}
+  const ask = a.kind === "fixed"
+    ? `Under ${law}, I am entitled to fixed compensation of ${formatMoney(a.amount ?? 0, a.currency ?? "EUR")}${a.distanceKm ? ` for a flight of ${a.distanceKm.toLocaleString("en-US")} km` : ""}.
+
+Please pay this amount within 14 days to the account details I will provide on request. If you believe the disruption was outside your control, please send evidence of the specific circumstances and the measures you took to avoid it.`
+    : a.kind === "refund"
+      ? `Under ${law}, I am entitled to a full refund of my ticket, because I did not travel on the disrupted flight or accept the alternative offered.
+
+Please refund the full fare of [ticket price], including taxes and fees, to my original payment method${a.regime === "US_DOT" ? ". U.S. rules require this within 7 business days for card payments" : " within 14 days"}.`
+      : `Under ${law}, the airline is liable for damage caused by the ${f.cancelled === "true" ? "cancellation" : "delay"}. As a direct result I incurred these costs (receipts attached):
+- [Meals and drinks: amount]
+- [Hotel: amount]
+- [Taxi or other transport: amount]
+- [Missed connections, bookings or events: amount]
+
+Please reimburse the total of [total amount] within 14 days.${a.regime === "MONTREAL" ? " Under Article 19, you can only avoid this by proving you took all reasonable measures to avoid the delay." : ""}`;
+  return `Subject: ${a.kind === "refund" ? "Refund request" : a.kind === "costs" ? "Claim for delay costs" : "Compensation claim"}: flight ${f.flightNumber} on ${f.date}
 
 Dear Customer Relations team,
 
 I was a passenger on flight ${f.flightNumber} from ${f.fromCity ?? f.from} to ${f.toCity ?? f.to} on ${f.date}${f.bookingRef ? ` (booking reference ${f.bookingRef})` : ""}. The flight ${what}.
 
-Under ${law}, I am entitled to fixed compensation of ${formatMoney(a.amount ?? 0, a.currency ?? "EUR")} for a flight of ${a.distanceKm?.toLocaleString("en-US")} km.
+${ask}
 
-Please pay this amount within 14 days to the account details I will provide on request. If you believe extraordinary circumstances apply, please send evidence of the specific circumstances and the reasonable measures you took to avoid the disruption.
-
-If I do not receive a satisfactory response within 14 days, I will escalate this claim to the relevant national enforcement body or approved ADR scheme.
+If I do not receive a satisfactory response within 14 days, I will escalate this claim to the relevant regulator or consumer body.
 
 ${sign(f.name)}`;
 }

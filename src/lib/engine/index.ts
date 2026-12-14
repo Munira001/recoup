@@ -3,7 +3,7 @@ import { assessFlight, carrierName } from "./eu261";
 import { lookupFlight } from "./flightData";
 import { canEmailThirdParties, emailConfigured, sendEmail } from "../email";
 import { buildEscalation } from "./escalation";
-import { assessInvoice } from "./invoice";
+import { assessInvoice, invoiceJurisdiction, jurisdictionFromText } from "./invoice";
 import { flightLetter, invoiceLetter, subscriptionLetter } from "./letters";
 import { complete, llmEnabled, parseJsonLoose } from "./llm";
 import { parseDate, parseDaysOverdue, parseDelayMinutes, parseFlightNumber, parseMoney, parseRoute } from "./parse";
@@ -81,7 +81,7 @@ async function llmExtract(text: string, history: { role: "user" | "assistant"; c
   const system = `You extract structured facts for Recoup, an agent that recovers money people are owed. Today is ${today}.
 Return ONLY a JSON object with any of these keys you can fill from the latest user message (use null when unknown):
 type ("flight" | "invoice" | "subscription" | "other"), flightNumber (e.g. "FR1234"), date (YYYY-MM-DD flight date), from (IATA code), to (IATA code), delayHours (arrival delay, number), cancelled (bool), extraordinary (bool, true only if user says weather/ATC strike/security caused it),
-client, amount (number), currency ("USD"|"EUR"|"GBP"), dueDate (YYYY-MM-DD), daysOverdue (number), invoiceNumber, merchant (company name), reason (short reason for refund), name (user's full name if given).
+client, amount (number), currency (ISO code, e.g. "USD", "EUR", "GBP", "CAD", "INR", "NGN"), dueDate (YYYY-MM-DD), daysOverdue (number), invoiceNumber, merchant (company name), reason (short reason for refund), name (user's full name if given).
 Merchants Recoup knows: ${MERCHANTS.map((m) => m.name).join(", ")}.`;
   const out = await complete(system, [...history.slice(-6), { role: "user", content: text }], { maxTokens: 300 });
   return parseJsonLoose<LlmExtraction>(out);
@@ -121,8 +121,8 @@ function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null
       ?? text.match(/^([A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*)*)\s+(?:owes|hasn't|hasnt|has not|won't)/)?.[1];
     set("client", client ?? llm?.client);
     set("invoiceNumber", text.match(/\binv(?:oice)?\s*(?:#|no\.?|number)?\s*([A-Z]*\d[A-Z0-9-]*)\b/i)?.[1] ?? llm?.invoiceNumber);
-    if (/\b(uk|london|england|scotland|wales|britain)\b/i.test(text)) f.jurisdiction = "UK";
-    else if (/\b(eu|europe|germany|france|spain|ireland|netherlands|italy)\b/i.test(text)) f.jurisdiction = "EU";
+    const place = jurisdictionFromText(text);
+    if (place) f.jurisdiction = place;
   } else if (type === "subscription") {
     const m = findMerchant(text) ?? (llm?.merchant ? findMerchant(llm.merchant) : undefined);
     if (m) {
@@ -237,31 +237,50 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
     { label: "Source", value: source === "live flight data" ? "Verified with live flight data" : "Reported by you" },
   ];
 
+  f.regime = a.regime ?? "";
   if (!a.eligible) {
     const c = card(state, "flight", "not_eligible", {
       title: "Not eligible for compensation",
       subtitle: a.reason,
-      legalBasis: a.regime,
+      legalBasis: a.legalBasis || null,
       evidence,
     });
     return { reply: a.reason, card: c, suggestions: START_SUGGESTIONS.slice(1) };
   }
 
+  const recipient = `${f.airline ?? "Airline"} customer relations`;
+  if (a.kind !== "fixed") {
+    const refund = a.kind === "refund";
+    const c = card(state, "flight", "eligible", {
+      title: refund ? "You're owed a full refund" : "Claim your delay costs back",
+      subtitle: a.reason,
+      legalBasis: a.legalBasis,
+      deadline: a.deadline,
+      evidence,
+      recipient,
+    });
+    return {
+      reply: `${f.flightNumber} qualifies under ${a.law}. ${a.reason}${a.deadline ? ` Claim by ${a.deadline}.` : ""} Want me to draft the claim letter?`,
+      card: c,
+      suggestions: ["Draft my claim letter"],
+    };
+  }
+
   const local = formatMoney(a.amount!, a.currency!);
   const c = card(state, "flight", "eligible", {
     title: `You're owed ${usd(a.amountUsd!)}`,
-    subtitle: `${local} under ${a.regime}, per passenger`,
+    subtitle: `${local} under ${a.law}, per passenger`,
     amountUsd: a.amountUsd,
     amountLocal: local,
-    legalBasis: a.regime === "UK261" ? "UK261 (retained Reg. 261/2004)" : "EU261 (Reg. 261/2004), Art. 7",
+    legalBasis: a.legalBasis,
     deadline: a.deadline,
     evidence,
-    recipient: `${f.airline ?? "Airline"} customer relations`,
+    recipient,
   });
   f.amount = String(a.amount);
   f.currency = a.currency!;
   return {
-    reply: `Good news: ${f.flightNumber} qualifies. You're owed about $${a.amountUsd} (${local} under ${a.regime}). You have until ${a.deadline} to claim. Want me to draft the claim letter?`,
+    reply: `Good news: ${f.flightNumber} qualifies. You're owed about ${usd(a.amountUsd!)} (${local} under ${a.law}).${a.deadline ? ` You have until ${a.deadline} to claim.` : ""} Want me to draft the claim letter?`,
     card: c,
     suggestions: ["Draft my claim letter"],
   };
@@ -276,7 +295,7 @@ function handleInvoice(state: EngineState): Omit<EngineResponse, "state"> {
     return { reply: "When was the invoice due? (e.g. \"30 days overdue\" or \"due Oct 15\")", card: null, suggestions: ["30 days overdue", "Due on Oct 15"] };
   }
   const currency = f.currency || "USD";
-  const jurisdiction = (f.jurisdiction as "UK" | "EU" | "US") || (currency === "GBP" ? "UK" : currency === "EUR" ? "EU" : "US");
+  const jurisdiction = invoiceJurisdiction(f.jurisdiction, currency);
   const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
   const extra = a.total - a.principal;
   const c = card(state, "invoice", "eligible", {
@@ -370,7 +389,7 @@ async function fileClaim(state: EngineState): Promise<Omit<EngineResponse, "stat
   if (user && prev.letter) {
     const direct = Boolean(counterparty && canEmailThirdParties());
     const howTo = prev.type === "flight"
-      ? `Submit this letter through ${state.fields.airline ?? "the airline"}'s official EU261 compensation form, or email it to their customer relations team. Attach your boarding pass and booking confirmation.`
+      ? `Submit this letter through ${state.fields.airline ?? "the airline"}'s official compensation or refund form, or email it to their customer relations team. Attach your boarding pass and booking confirmation.`
       : prev.type === "subscription"
         ? "Paste this into the merchant's support chat or email it to their support address."
         : "Email this to your client from your own account.";
@@ -458,7 +477,7 @@ function claimLinks(type: ClaimType, f: Record<string, string>, letter: string, 
   if (target) return [{ label: "Find the complaint form", href: search(`${target} passenger complaint form`) }, ...links];
   if (type === "flight") {
     const airline = f.airline;
-    if (airline) links.unshift({ label: `${AIRLINE_FORMS[airline] ? "Open" : "Find"} ${airline}${airline.endsWith("s") ? "'" : "'s"} claim form`, href: AIRLINE_FORMS[airline] ?? search(`${airline} EU261 compensation claim form`) });
+    if (airline) links.unshift({ label: `${AIRLINE_FORMS[airline] ? "Open" : "Find"} ${airline}${airline.endsWith("s") ? "'" : "'s"} claim form`, href: AIRLINE_FORMS[airline] ?? search(`${airline} compensation claim form`) });
   } else if (type === "subscription") {
     const m = resolveMerchant(f);
     const domain = m?.channel.match(/\b((?:[a-z0-9-]+\.)+(?:com|ie|co\.uk)(?:\/[\w/-]*)?)/i)?.[1];
@@ -485,7 +504,7 @@ function draft(state: EngineState): Omit<EngineResponse, "state"> | null {
     letter = flightLetter(f, a);
   } else if (c.type === "invoice") {
     const currency = f.currency || "USD";
-    const jurisdiction = (f.jurisdiction as "UK" | "EU" | "US") || (currency === "GBP" ? "UK" : currency === "EUR" ? "EU" : "US");
+    const jurisdiction = invoiceJurisdiction(f.jurisdiction, currency);
     const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
     letter = invoiceLetter(f, a, a.daysOverdue >= 21 ? "demand" : "reminder");
   } else {

@@ -73,17 +73,32 @@ export function parseRoute(text: string): { from?: string; to?: string } {
   return {};
 }
 
+const SYMBOLS: [string, string][] = [
+  ["CA$", "CAD"], ["C$", "CAD"], ["A$", "AUD"], ["AU$", "AUD"], ["NZ$", "NZD"], ["R$", "BRL"], ["MX$", "MXN"], ["S$", "SGD"], ["GH₵", "GHS"],
+  ["KSh", "KES"], ["$", "USD"], ["€", "EUR"], ["£", "GBP"], ["₹", "INR"], ["₦", "NGN"], ["¥", "JPY"],
+];
+const WORDS: [RegExp, string][] = [
+  [/^(usd|dollars?|bucks)$/, "USD"], [/^(eur|euros?)$/, "EUR"], [/^(gbp|pounds?|quid)$/, "GBP"], [/^(cad|canadian dollars?)$/, "CAD"],
+  [/^(aud|australian dollars?)$/, "AUD"], [/^(nzd)$/, "NZD"], [/^(inr|rupees?|rs)$/, "INR"], [/^(ngn|naira)$/, "NGN"], [/^(ghs|cedis?)$/, "GHS"],
+  [/^(kes|shillings?)$/, "KES"], [/^(zar|rand)$/, "ZAR"], [/^(brl|reais|reals?)$/, "BRL"], [/^(mxn|pesos?)$/, "MXN"], [/^(aed|dirhams?)$/, "AED"],
+  [/^(sar|riyals?)$/, "SAR"], [/^(try|lira)$/, "TRY"], [/^(chf|francs?)$/, "CHF"], [/^(sgd)$/, "SGD"], [/^(jpy|yen)$/, "JPY"],
+];
+const esc = (x: string) => x.replace(/[$.]/g, "\\$&");
+
 export function parseMoney(text: string): { amount: number; currency: string } | undefined {
-  const sym = text.match(/([$€£])\s?(\d[\d,]*(?:\.\d{1,2})?)\s*(k)?/i);
+  const num = "(\\d[\\d,]*(?:\\.\\d{1,2})?)\\s*(k)?";
+  const sym = text.match(new RegExp(`(${SYMBOLS.map(([s]) => esc(s)).join("|")})\\s?${num}`, "i"));
   if (sym) {
-    const cur = { $: "USD", "€": "EUR", "£": "GBP" }[sym[1] as "$" | "€" | "£"];
+    const cur = SYMBOLS.find(([s]) => s.toLowerCase() === sym[1].toLowerCase())![1];
     return { amount: parseFloat(sym[2].replace(/,/g, "")) * (sym[3] ? 1000 : 1), currency: cur };
   }
-  const word = text.match(/(\d[\d,]*(?:\.\d{1,2})?)\s*(k)?\s*(usd|dollars?|eur|euros?|gbp|pounds?)\b/i);
-  if (word) {
-    const w = word[3].toLowerCase();
-    const cur = w.startsWith("usd") || w.startsWith("dollar") ? "USD" : w.startsWith("eur") ? "EUR" : "GBP";
-    return { amount: parseFloat(word[1].replace(/,/g, "")) * (word[2] ? 1000 : 1), currency: cur };
+  const word = text.match(new RegExp(`${num}\\s*(canadian dollars?|australian dollars?|[a-z]+)\\b`, "i"));
+  const cur = word && WORDS.find(([re]) => re.test(word[3].toLowerCase()))?.[1];
+  if (word && cur) return { amount: parseFloat(word[1].replace(/,/g, "")) * (word[2] ? 1000 : 1), currency: cur };
+  const pre = text.match(new RegExp(`\\b(rs\\.?|inr|ngn|kes|ghs|zar|cad|aud)\\s?${num}`, "i"));
+  if (pre) {
+    const c = WORDS.find(([re]) => re.test(pre[1].toLowerCase().replace(".", "")))?.[1];
+    if (c) return { amount: parseFloat(pre[2].replace(/,/g, "")) * (pre[3] ? 1000 : 1), currency: c };
   }
   return undefined;
 }

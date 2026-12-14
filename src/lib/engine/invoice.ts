@@ -13,6 +13,23 @@ export interface InvoiceAssessment {
   deadline: string;
 }
 
+export type Jurisdiction = "UK" | "EU" | "US";
+
+export const COURTS: Record<Jurisdiction, string> = {
+  UK: "Money Claim Online (small claims track up to £10,000)",
+  EU: "the European Small Claims Procedure (cross-border, up to €5,000) or your national small-claims court",
+  US: "the small-claims court in your client's county (limits are $5,000 to $25,000 depending on the state)",
+};
+
+export function jurisdictionFromText(text: string): Jurisdiction | undefined {
+  if (/\b(uk|london|england|scotland|wales|britain)\b/i.test(text)) return "UK";
+  if (/\b(eu|europe|germany|france|spain|ireland|netherlands|italy)\b/i.test(text)) return "EU";
+}
+
+export function invoiceJurisdiction(stored: string | undefined, currency: string): Jurisdiction {
+  return (stored as Jurisdiction) || (currency === "GBP" ? "UK" : currency === "EUR" ? "EU" : "US");
+}
+
 const BASE_RATE = Number(process.env.CENTRAL_BANK_BASE_RATE ?? "4");
 
 function addDays(iso: string, days: number): string {
@@ -25,7 +42,7 @@ export function assessInvoice(input: {
   amount: number;
   currency: string;
   dueDate: string | null;
-  jurisdiction: "UK" | "EU" | "US";
+  jurisdiction: Jurisdiction;
   today?: Date;
 }): InvoiceAssessment {
   const today = input.today ?? new Date();

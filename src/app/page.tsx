@@ -9,8 +9,8 @@ import StatsStrip from "@/components/StatsStrip";
 
 const FAQ: [string, string][] = [
   ["Is it really free to check?", "Yes. Checking a claim, seeing the amount and getting the drafted letter costs nothing. Recoup only charges 20% of what you actually recover."],
-  ["Is Recoup a law firm?", "No. Recoup applies the published rules (EU261, UK261, late-payment law and merchant refund policies) and drafts letters you send in your own name. You stay in control of every step."],
-  ["Which flights qualify?", "Flights departing the EU, UK, Iceland, Norway or Switzerland, and flights into them on an EU or UK airline, that arrived 3+ hours late or were cancelled at short notice. Claims go back up to 6 years in the UK."],
+  ["Is Recoup a law firm?", "No. Recoup applies the published rules (EU261, UK261, Canada's APPR, US DOT rules, the Montreal Convention, late-payment law and merchant refund policies) and drafts letters you send in your own name. You stay in control of every step."],
+  ["Which flights qualify?", "Fixed compensation: flights out of the EU or UK (or into them on an EU or UK airline) that arrived 3+ hours late or were cancelled at short notice, flights to, from or within Canada, and late-notice cancellations in India. Refunds: US and Indian flights that were cancelled or badly delayed. Costs back: most other international flights, under the Montreal Convention."],
   ["What do you do with my data?", "Only what the claim needs: flight number, invoice details or the charge. Nothing is sold or shared. Claims stay on your device until accounts launch."],
 ];
 
@@ -52,9 +52,9 @@ export default function Home() {
           </p>
 
           <Section n={1} title="Delayed and cancelled flights" icon={Plane} example={["Ryanair", "FR1234 · Dublin to Barcelona · 4h 12m late", "$270"]}>
-            EU261 and UK261 give $270 to $650 per passenger for arrivals 3+ hours late or short-notice cancellations. Recoup pulls the flight record,
-            measures the distance, checks whether the airline can claim extraordinary circumstances, and drafts a claim that cites the regulation and the
-            court rulings airlines respect.
+            Recoup finds the passenger law that covers your flight, wherever you flew. EU261 and UK261 pay $270 to $650 per passenger for 3+ hour delays
+            out of Europe and the UK, Canada pays up to CA$1,000, the US and India require refunds, and the Montreal Convention makes airlines repay your
+            delay costs on international flights in 140+ countries. Recoup pulls the flight record, applies the right rule and drafts the claim.
           </Section>
           <Section n={2} title="Unpaid invoices" icon={Receipt} example={["Northwind Studio", "£1,800 invoice · 45 days overdue · interest + late fee", "$2,410"]}>
             For freelancers and small businesses. Recoup adds the statutory interest and fixed late fees the law already gives you, then runs a five-step
