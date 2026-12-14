@@ -28,6 +28,7 @@ const FLIGHT_BODIES: Record<string, [string, string]> = {
   US: ["the U.S. Department of Transportation's Office of Aviation Consumer Protection", "Submit it through the air travel complaint form on transportation.gov/airconsumer. Airlines must respond to DOT complaints."],
   IN: ["AirSewa, India's Ministry of Civil Aviation grievance portal", "Submit it on airsewa.gov.in, or call the National Consumer Helpline on 1915."],
   BR: ["consumidor.gov.br and ANAC", "Submit it on consumidor.gov.br, the government platform airlines answer within 10 days."],
+  GH: ["the Ghana Civil Aviation Authority (GCAA)", "Send it to the GCAA's consumer protection unit (contacts on gcaa.com.gh), and copy the airline."],
   NG: ["the NCAA Consumer Protection Directorate", "Send it to the Nigerian Civil Aviation Authority's consumer protection desk (contacts on ncaa.gov.ng), or visit their airport office."],
 };
 

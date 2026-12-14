@@ -46,7 +46,7 @@ const CARRIER_NAME: Record<string, string> = {
   F9: "Frontier Airlines", SV: "Saudia", EY: "Etihad Airways", LY: "El Al", PK: "PIA", SQ: "Singapore Airlines",
   CX: "Cathay Pacific", NH: "ANA", JL: "Japan Airlines", KE: "Korean Air", QF: "Qantas", VA: "Virgin Australia",
   NZ: "Air New Zealand", CA: "Air China", MU: "China Eastern Airlines", CZ: "China Southern Airlines",
-  PC: "Pegasus Airlines", AK: "AirAsia", CM: "Copa Airlines",
+  PC: "Pegasus Airlines", AK: "AirAsia", CM: "Copa Airlines", AW: "Africa World Airlines", OP: "PassionAir",
 };
 
 const INDIAN_CARRIERS = new Set(["AI", "6E", "SG", "QP", "IX"]);
