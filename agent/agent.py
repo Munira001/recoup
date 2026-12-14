@@ -214,7 +214,7 @@ async def _request_fee(ctx: Context, sender: str, card: dict) -> None:
         sender,
         RequestPayment(
             accepted_funds=[Funds(amount=fet, currency="FET", payment_method="fet_direct")],
-            recipient=str(ctx.agent.wallet.address()),
+            recipient=str(agent.wallet.address()),
             deadline_seconds=3600,
             reference=claim_id,
             description=f"Recoup success fee: 20% of ${card['amountUsd']:,.0f} recovered (${fee_usd:,.2f})",
