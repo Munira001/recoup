@@ -14,8 +14,8 @@ const FAQ: [string, string][] = [
 export default function Home() {
   return (
     <div className="min-h-screen">
-      <a href={ASI_ONE_URL} target="_blank" rel="noreferrer" className="block py-2.5 text-center text-[13px] font-medium text-black/80">
-        <span className="underline underline-offset-2">Recoup is now live on ASI:One</span> →
+      <a href="https://agentverse.ai/" target="_blank" rel="noreferrer" className="block py-2.5 text-center text-[13px] font-medium text-black/80">
+        <span className="underline underline-offset-2">Recoup is an AI agent built on Fetch.ai</span> →
       </a>
 
       <div className="relative z-10 rounded-b-[44px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">

@@ -1,5 +1,5 @@
 import { AIRPORTS, findAirport } from "./airports";
-import { assessFlight } from "./eu261";
+import { assessFlight, carrierName } from "./eu261";
 import { lookupFlight } from "./flightData";
 import { assessInvoice } from "./invoice";
 import { flightLetter, invoiceLetter, subscriptionLetter } from "./letters";
@@ -168,6 +168,7 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
   }
 
   let source = "your description";
+  if (!f.airline) { const name = carrierName(f.flightNumber); if (name) f.airline = name; }
   if (!f.lookedUp) {
     f.lookedUp = "true";
     const rec = await lookupFlight(f.flightNumber, f.date);
@@ -325,7 +326,10 @@ function parseSelection(message: string): Record<string, string> | null {
   if (s.startsWith("{") && s.endsWith("}")) {
     try {
       const d = JSON.parse(s);
-      if (d && typeof d === "object" && typeof d.action === "string") return d;
+      if (d && typeof d === "object" && typeof d.action === "string") {
+        const alias: Record<string, string> = { draft: "draft_letter", file: "file_claim", paid: "mark_paid", new: "new_claim" };
+        return { ...d, action: alias[d.action] ?? d.action };
+      }
     } catch {}
   }
   const t = s.toLowerCase();

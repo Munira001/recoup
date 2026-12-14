@@ -25,6 +25,22 @@ export interface FlightAssessment {
   deadlineYears: number | null;
 }
 
+const CARRIER_NAME: Record<string, string> = {
+  FR: "Ryanair", EI: "Aer Lingus", U2: "easyJet", EC: "easyJet Europe", BA: "British Airways",
+  VS: "Virgin Atlantic", LS: "Jet2", BY: "TUI Airways", LH: "Lufthansa", EW: "Eurowings", DE: "Condor",
+  AF: "Air France", TO: "Transavia France", KL: "KLM", HV: "Transavia", IB: "Iberia", VY: "Vueling",
+  UX: "Air Europa", W6: "Wizz Air", SK: "SAS", AY: "Finnair", TP: "TAP Air Portugal", AZ: "ITA Airways",
+  LX: "SWISS", OS: "Austrian Airlines", SN: "Brussels Airlines", DY: "Norwegian", D8: "Norwegian",
+  LO: "LOT Polish Airlines", OK: "Czech Airlines", A3: "Aegean Airlines", RO: "TAROM", BT: "airBaltic",
+  FI: "Icelandair", EK: "Emirates", QR: "Qatar Airways", UA: "United Airlines", DL: "Delta Air Lines",
+  AA: "American Airlines", TK: "Turkish Airlines",
+};
+
+export function carrierName(flightNumber: string): string | undefined {
+  const code = flightNumber.replace(/\s+/g, "").toUpperCase().match(/^([A-Z0-9]{2})\d/)?.[1];
+  return code ? CARRIER_NAME[code] : undefined;
+}
+
 export function carrierCountry(flightNumber: string): string | undefined {
   const code = flightNumber.replace(/\s+/g, "").toUpperCase().match(/^([A-Z0-9]{2})\d/)?.[1];
   return code ? CARRIER_COUNTRY[code] : undefined;
