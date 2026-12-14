@@ -39,12 +39,11 @@ function TextItem({ label, sub, href }: { label: string; sub: string; href: stri
   );
 }
 
-export default function Nav({ inApp = false }: { inApp?: boolean }) {
+export default function Nav() {
   const [open, setOpen] = useState(false);
-  const account = inApp ? <AccountLink /> : null;
   const close = () => setOpen(false);
   return (
-    <header className="sticky top-0 z-40 rounded-t-[inherit] bg-white/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 rounded-t-[inherit] bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1040px] items-center justify-between px-6">
         <Link href="/" aria-label="Recoup home"><Logo /></Link>
         <nav className="hidden items-center gap-8 md:flex">
@@ -61,7 +60,6 @@ export default function Nav({ inApp = false }: { inApp?: boolean }) {
           <Link href="/#pricing" className={textLink}>Pricing</Link>
         </nav>
         <div className="flex items-center gap-4">
-          {account && <span className="hidden md:inline">{account}</span>}
           <div className="group relative">
             <Link href="/chat" className="inline-flex items-center gap-1.5 rounded-full bg-ink py-2 pr-3.5 pl-3 text-[13px] font-medium text-white transition hover:bg-emerald">
               <Mark size={14} className="text-white" />
@@ -71,6 +69,7 @@ export default function Nav({ inApp = false }: { inApp?: boolean }) {
             <div className={`${dropdown} right-0 hidden w-[320px] md:block`}>
               <div className={panel}>
                 {APP_LINKS.map(([label, sub, href]) => <TextItem key={label} label={label} sub={sub} href={href} />)}
+                <AccountLink label="Sign in or create account" className="block w-full rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-emerald hover:bg-black/[0.04]" />
                 <div className="mx-3 mt-2 mb-1 border-t border-black/[0.06] pt-3 text-[11px] font-medium tracking-wide text-black/40 uppercase">What we recover</div>
                 {RECOVER_LINKS.map(([label, sub, img, href]) => (
                   <Link key={label} href={href} className="flex items-center gap-3 rounded-xl p-2.5 hover:bg-black/[0.04]">
@@ -109,7 +108,9 @@ export default function Nav({ inApp = false }: { inApp?: boolean }) {
                 {label}
               </Link>
             ))}
-            {account && <span className="text-[17px]" onClick={close}>{account}</span>}
+            <span onClick={close}>
+              <AccountLink label="Sign in or create account" className="w-fit text-[17px] font-medium tracking-[-0.01em] text-emerald" />
+            </span>
             <span className="pt-2 text-[12px] font-medium tracking-wide text-black/40 uppercase">What we recover</span>
             {RECOVER_LINKS.map(([label, , img, href]) => (
               <Link key={label} href={href} onClick={close} className="flex w-fit items-center gap-3 text-[17px] font-medium tracking-[-0.01em] text-black/85">
