@@ -56,6 +56,13 @@ export interface Stats {
 
 let cache: { at: number; stats: Stats | null } | null = null;
 
+export async function joinWaitlist(email: string, feature: string): Promise<boolean> {
+  const client = db();
+  if (!client) return false;
+  const { error } = await client.from("waitlist").upsert({ email, feature }, { onConflict: "email,feature", ignoreDuplicates: true });
+  return !error;
+}
+
 export async function getStats(): Promise<Stats | null> {
   if (cache && Date.now() - cache.at < 30_000) return cache.stats;
   const client = db();

@@ -107,6 +107,18 @@ export default function ClaimCardView({
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
   const [soonNote, setSoonNote] = useState(false);
+  const [notifyEmail, setNotifyEmail] = useState("");
+  const [notifyState, setNotifyState] = useState<"idle" | "saving" | "done" | "error">("idle");
+  async function joinWaitlist(e: React.FormEvent) {
+    e.preventDefault();
+    setNotifyState("saving");
+    const res = await fetch("/api/waitlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: notifyEmail, feature: "recoup_sends" }),
+    }).catch(() => null);
+    setNotifyState(res?.ok ? "done" : "error");
+  }
   const canShare = !compact && (card.amountUsd ?? 0) > 0 && card.status !== "not_eligible";
   async function share() {
     const q = new URLSearchParams({ a: String(Math.round(card.amountUsd ?? 0)), k: card.type, s: card.status === "paid" ? "paid" : "found" });
@@ -245,11 +257,37 @@ export default function ClaimCardView({
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block text-[13px] font-semibold tracking-[-0.01em] text-ink">Recoup sends it for you</span>
                   <span className={`block text-[11.5px] ${soonNote ? "text-emerald" : "text-black/45"}`}>
-                    {soonNote ? "Not available yet. For now, tap Send from my email or Download claim pack above." : "Delivery proof and reply tracking"}
+                    {soonNote ? "Not available yet. Use Send from my email or Download claim pack for now." : "Delivery proof and reply tracking"}
                   </span>
                 </span>
                 <span className="shrink-0 rounded-full bg-gradient-to-r from-emerald to-[#3ddc97] px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] text-white uppercase shadow-[0_4px_12px_-4px_rgba(16,120,80,0.45)]">Coming soon</span>
               </button>
+            )}
+            {card.status === "drafted" && soonNote && (
+              notifyState === "done" ? (
+                <p className="flex w-full items-center gap-1.5 px-1 text-[12.5px] text-emerald">
+                  <Check size={14} /> You&apos;re on the list. We&apos;ll email you when it launches.
+                </p>
+              ) : (
+                <form onSubmit={joinWaitlist} className="flex w-full items-center gap-2 rounded-full border border-black/10 bg-white p-1 pl-4 dark:bg-transparent">
+                  <input
+                    type="email"
+                    required
+                    value={notifyEmail}
+                    onChange={(e) => setNotifyEmail(e.target.value)}
+                    placeholder="Email me when it launches"
+                    aria-label="Email me when it launches"
+                    className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-black/40"
+                  />
+                  <button
+                    type="submit"
+                    disabled={notifyState === "saving"}
+                    className="shrink-0 rounded-full bg-ink px-4 py-1.5 text-[12.5px] font-medium text-white transition hover:opacity-90 disabled:opacity-60"
+                  >
+                    {notifyState === "saving" ? "Saving…" : notifyState === "error" ? "Try again" : "Notify me"}
+                  </button>
+                </form>
+              )
             )}
             {copied && <span className="self-center text-[12px] text-black/45">Letter copied, paste it in</span>}
           </div>

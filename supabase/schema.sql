@@ -30,3 +30,11 @@ select
   count(distinct user_id)::int as users
 from public.claims;
 revoke all on public.recoup_stats from anon, authenticated;
+
+create table if not exists public.waitlist (
+  email text not null,
+  feature text not null default 'recoup_sends',
+  created_at timestamptz not null default now(),
+  primary key (email, feature)
+);
+alter table public.waitlist enable row level security;
