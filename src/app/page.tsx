@@ -42,7 +42,7 @@ export default function Home() {
         <section id="how-it-works" className="mx-auto max-w-[880px] scroll-mt-20 px-6 pt-16">
           <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">See how it works</h2>
           <p className="mx-auto mt-2 max-w-[520px] text-center text-[15px] text-black/50">
-            A narrated walkthrough of the real app: a delayed flight, an unpaid invoice and a subscription refund, each from one sentence to a claim.
+            A narrated walkthrough of the real app, from one sentence to a claim. Can&apos;t play video? <a href="#how-it-works-text" className="text-emerald underline-offset-2 hover:underline">Read the steps instead</a>.
           </p>
           <div className="mt-6 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.25)]">
             <video
@@ -68,6 +68,64 @@ export default function Home() {
               </li>
             ))}
           </ol>
+
+          <div id="how-it-works-text" className="mt-10 scroll-mt-20 rounded-2xl border border-black/[0.06] bg-white p-6 text-[15px] leading-[1.6] text-black/75 md:p-8">
+            <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">Prefer to read? How it works, step by step</h3>
+            <ol className="mt-4 list-decimal space-y-3 pl-5 marker:font-semibold marker:text-emerald">
+              <li>
+                <span className="font-medium text-ink">Tell Recoup what happened.</span> Open the app and type one sentence in your own words. Add the
+                company, the amount and the date if you know them, for example &ldquo;My Jumia order of ₦45,000 never arrived&rdquo;. If something is
+                missing, Recoup asks.
+              </li>
+              <li>
+                <span className="font-medium text-ink">Recoup checks your case.</span> For flights it looks up the real flight record and the passenger
+                law that applies (EU261, UK261, Canada, US, India, the Montreal Convention and local rules). For invoices it adds legal interest and late
+                fees. For refunds and orders it uses the company&apos;s refund policy and your consumer rights.
+              </li>
+              <li>
+                <span className="font-medium text-ink">You see what you&apos;re owed.</span> A claim card shows the amount, the rule it comes from, your
+                chance of success and where to send the claim.
+              </li>
+              <li>
+                <span className="font-medium text-ink">Recoup writes the letter.</span> Tap &ldquo;Draft my claim letter&rdquo;. You get a ready-to-send
+                letter that names the law or policy. Check it, then send it from your own email or the company&apos;s claim form, or enter your email and
+                Recoup sends you the claim pack.
+              </li>
+              <li>
+                <span className="font-medium text-ink">It follows up until you&apos;re paid.</span> Recoup reminds you if there&apos;s no reply. If the
+                company refuses, tap &ldquo;They refused&rdquo; and it writes the next step: a regulator complaint, a card dispute (chargeback), a
+                platform dispute or a final demand.
+              </li>
+              <li>
+                <span className="font-medium text-ink">Tap &ldquo;I got paid&rdquo;.</span> Checking is free. Recoup keeps 20% only if you get money
+                back.
+              </li>
+            </ol>
+
+            <h4 className="mt-8 text-[16px] font-semibold text-ink">What you can type</h4>
+            <dl className="mt-3 grid gap-4 sm:grid-cols-2">
+              {[
+                ["Delayed or cancelled flight", "My Ryanair flight FR1234 from Dublin to Barcelona on Nov 3 was 4 hours late"],
+                ["Unpaid invoice", "A client owes me $2,400 for an invoice that's 30 days overdue"],
+                ["Freelance platform", "My Upwork client hasn't released $600 for a finished milestone"],
+                ["Subscription or dating app", "Tinder charged me $29.99 after I cancelled"],
+                ["Online order or marketplace", "My eBay item arrived broken, $120"],
+                ["Restaurant or food delivery", "My Uber Eats order was missing items, I paid $32"],
+              ].map(([t, ex]) => (
+                <div key={t}>
+                  <dt className="font-medium text-ink">{t}</dt>
+                  <dd className="mt-1">
+                    <Link href={`/chat?q=${encodeURIComponent(ex)}`} className="text-emerald underline-offset-2 hover:underline">
+                      &ldquo;{ex}&rdquo;
+                    </Link>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-6 text-[13px] text-black/45">
+              Works for any company, not only the ones named here. Recoup isn&apos;t a law firm, so check each letter before you send it.
+            </p>
+          </div>
         </section>
 
         <article id="introducing" className="mx-auto max-w-[560px] scroll-mt-20 px-6 pt-10 pb-24 text-[16px] leading-[1.65] text-black/80">
