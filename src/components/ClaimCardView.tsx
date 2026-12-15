@@ -106,6 +106,7 @@ export default function ClaimCardView({
 }) {
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
+  const [soonNote, setSoonNote] = useState(false);
   const canShare = !compact && (card.amountUsd ?? 0) > 0 && card.status !== "not_eligible";
   async function share() {
     const q = new URLSearchParams({ a: String(Math.round(card.amountUsd ?? 0)), k: card.type, s: card.status === "paid" ? "paid" : "found" });
@@ -237,16 +238,18 @@ export default function ClaimCardView({
               <Download size={13} /> Download claim pack
             </button>
             {card.status === "drafted" && (
-              <div aria-disabled className="flex w-full cursor-default items-center gap-3 rounded-2xl border border-black/[0.06] bg-gradient-to-r from-[#f3f8f4] to-transparent px-3.5 py-2.5 dark:from-[#16211b]">
+              <button type="button" onClick={() => setSoonNote((v) => !v)} aria-expanded={soonNote} className="flex w-full items-center gap-3 rounded-2xl border border-black/[0.06] bg-gradient-to-r from-[#f3f8f4] to-transparent px-3.5 py-2.5 text-left transition hover:border-emerald/25 dark:from-[#16211b]">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-ink text-white">
                   <Send size={14} strokeWidth={1.8} />
                 </span>
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block text-[13px] font-semibold tracking-[-0.01em] text-ink">Recoup sends it for you</span>
-                  <span className="block text-[11.5px] text-black/45">Delivery proof and reply tracking</span>
+                  <span className={`block text-[11.5px] ${soonNote ? "text-emerald" : "text-black/45"}`}>
+                    {soonNote ? "Not available yet. For now, tap Send from my email or Download claim pack above." : "Delivery proof and reply tracking"}
+                  </span>
                 </span>
                 <span className="shrink-0 rounded-full bg-gradient-to-r from-emerald to-[#3ddc97] px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] text-white uppercase shadow-[0_4px_12px_-4px_rgba(16,120,80,0.45)]">Coming soon</span>
-              </div>
+              </button>
             )}
             {copied && <span className="self-center text-[12px] text-black/45">Letter copied, paste it in</span>}
           </div>
