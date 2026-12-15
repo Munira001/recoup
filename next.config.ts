@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY ?? "",
   },
   async rewrites() {
-    return [{ source: "/tracker", destination: "/tracker/index.html" }];
+    return { beforeFiles: [{ source: "/tracker", destination: "/tracker/index.html" }], afterFiles: [], fallback: [] };
   },
 };
 
