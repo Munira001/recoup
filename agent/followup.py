@@ -2,6 +2,7 @@
 
 Tracks filed claims for the Recoup coordinator and tells it when a follow-up is
 due (day 14 and day 28 after filing), so Recoup can message the user in ASI:One.
+At most one follow-up per user per day, and only between 09:00 and 20:00 UTC.
 """
 
 import json
@@ -50,13 +51,22 @@ async def stop(ctx: Context, sender: str, msg: StopTracking):
         ctx.logger.info(f"stopped tracking {msg.claim_id}")
 
 
+DAY_START, DAY_END = 9, 20
+
+
 @agent.on_interval(period=10.0)
 async def check_due(ctx: Context):
-    claims = _load(ctx)
     now = time.time()
+    if not DAY_START <= time.gmtime(now).tm_hour < DAY_END:
+        return
+    claims = _load(ctx)
+    today = time.strftime("%Y-%m-%d", time.gmtime(now))
+    raw = ctx.storage.get("last_sent")
+    last_sent = json.loads(raw) if isinstance(raw, str) else (raw or {})
     changed = False
     for key, c in list(claims.items()):
-        if c["due"] and c["due"][0] <= now:
+        if c["due"] and c["due"][0] <= now and last_sent.get(c["user"]) != today:
+            last_sent[c["user"]] = today
             c["due"].pop(0)
             days = max(1, round((now - c["filed"]) / 86400))
             await ctx.send(
@@ -70,3 +80,4 @@ async def check_due(ctx: Context):
             changed = True
     if changed:
         _save(ctx, claims)
+        ctx.storage.set("last_sent", json.dumps(last_sent))

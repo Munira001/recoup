@@ -17,17 +17,25 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const due = await dueFollowUps();
+  const byEmail = new Map<string, typeof due>();
+  for (const c of due) byEmail.set(c.email, [...(byEmail.get(c.email) ?? []), c]);
   let sent = 0;
-  for (const c of due) {
-    const n = Math.min(c.follow_ups_sent, STEP.length - 1);
-    const recipient = c.card.recipient ?? "them";
+  for (const [email, claims] of byEmail) {
+    const sections = claims.map((c) => {
+      const n = Math.min(c.follow_ups_sent, STEP.length - 1);
+      const recipient = c.card.recipient ?? "them";
+      return `${STEP[n]}\n\nTo: ${recipient}\nRe: ${c.card.title}, reference ${c.card.claimId}\n\nHello,\n\nI'm following up on my claim${c.card.amountLocal ? ` for ${c.card.amountLocal}` : ""}, reference ${c.card.claimId}. I haven't received a response yet. Please confirm receipt and let me know when I can expect payment.\n\nThank you.`;
+    });
+    const first = claims[0];
     const r = await sendEmail({
-      to: [c.email],
-      subject: `Follow-up ${n + 1}: ${c.card.title} (${c.card.claimId})`,
-      text: `${STEP[n]}\n\nTo: ${recipient}\nRe: ${c.card.title}, reference ${c.card.claimId}\n\nHello,\n\nI'm following up on my claim${c.card.amountLocal ? ` for ${c.card.amountLocal}` : ""}, reference ${c.card.claimId}. I haven't received a response yet. Please confirm receipt and let me know when I can expect payment.\n\nThank you.\n\n---\nReply "paid" in Recoup when the money arrives so we can close the claim.`,
+      to: [email],
+      subject: claims.length === 1
+        ? `Follow-up ${Math.min(first.follow_ups_sent, STEP.length - 1) + 1}: ${first.card.title} (${first.card.claimId})`
+        : `${claims.length} claims are due a follow-up`,
+      text: `${sections.join("\n\n---\n\n")}\n\n---\nReply "paid" in Recoup when the money arrives so we can close the claim.`,
     });
     if (r.ok) {
-      await markFollowUpSent(c.id, c.follow_ups_sent);
+      for (const c of claims) await markFollowUpSent(c.id, c.follow_ups_sent);
       sent++;
     }
   }
