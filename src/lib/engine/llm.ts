@@ -26,11 +26,15 @@ export async function complete(
       }),
       signal: AbortSignal.timeout(25_000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn(`ASI:One request failed: ${res.status}`);
+      return null;
+    }
     const data = await res.json();
     const text: string | undefined = data?.choices?.[0]?.message?.content;
     return text?.trim() ?? null;
-  } catch {
+  } catch (e) {
+    console.warn(`ASI:One request error: ${(e as Error).message}`);
     return null;
   }
 }

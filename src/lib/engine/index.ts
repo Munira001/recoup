@@ -83,8 +83,8 @@ async function llmExtract(text: string, history: { role: "user" | "assistant"; c
   const today = new Date().toISOString().slice(0, 10);
   const system = `You extract structured facts for Recoup, an agent that recovers money people are owed. Today is ${today}.
 Return ONLY a JSON object with any of these keys you can fill from the latest user message (use null when unknown):
-type ("flight" | "invoice" | "subscription" | "other"), flightNumber (e.g. "FR1234"), date (YYYY-MM-DD flight date), from (IATA code), to (IATA code), delayHours (arrival delay, number), cancelled (bool), extraordinary (bool, true only if user says weather/ATC strike/security caused it),
-client, amount (number), currency (ISO code, e.g. "USD", "EUR", "GBP", "CAD", "INR", "NGN"), dueDate (YYYY-MM-DD), daysOverdue (number), invoiceNumber, merchant (company name), reason (short reason for refund), name (user's full name if given).
+type ("flight" = delayed, cancelled or overbooked flight; "invoice" = a client or customer hasn't paid the user for work or services, including freelance jobs; "subscription" = the user wants money back from a company: subscriptions, dating apps, online orders, marketplaces, restaurants and food delivery; "other" only if none fit), flightNumber (e.g. "FR1234"), date (YYYY-MM-DD flight date), from (IATA code), to (IATA code), delayHours (arrival delay, number), cancelled (bool), extraordinary (bool, true only if user says weather/ATC strike/security caused it),
+client, amount (number), currency (ISO code, e.g. "USD", "EUR", "GBP", "CAD", "INR", "NGN"), dueDate (YYYY-MM-DD), daysOverdue (number), invoiceNumber, merchant (company name, only if the user names it; never guess), reason (short reason for refund), name (user's full name if given).
 Merchants Recoup knows: ${MERCHANTS.map((m) => m.name).join(", ")}.`;
   const out = await complete(system, [...history.slice(-6), { role: "user", content: text }], { maxTokens: 300 });
   return parseJsonLoose<LlmExtraction>(out);
@@ -127,13 +127,14 @@ function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null
     const place = jurisdictionFromText(text);
     if (place) f.jurisdiction = place;
   } else if (type === "subscription") {
-    const m = findMerchant(text) ?? (llm?.merchant ? findMerchant(llm.merchant) : undefined);
+    const named = llm?.merchant && text.toLowerCase().includes(llm.merchant.toLowerCase().split(/\s+/)[0]) ? llm.merchant : undefined;
+    const m = findMerchant(text) ?? (named ? findMerchant(named) : undefined);
     if (m) {
       f.merchant = m.id;
       delete f.merchantName;
     } else {
       const short = f.awaitingMerchant && /^[\w+&.' -]{2,30}$/.test(text.trim()) && text.trim().split(/\s+/).length <= 3 ? text.trim() : undefined;
-      set("merchantName", extractMerchantName(text) ?? llm?.merchant ?? short);
+      set("merchantName", extractMerchantName(text) ?? named ?? short);
     }
     const cat = m?.category ?? (f.merchant ? categoryOf(resolveMerchant(f)) : undefined) ?? categoryFromText(text) ?? (f.category as string | undefined);
     if (cat) f.category = cat;
