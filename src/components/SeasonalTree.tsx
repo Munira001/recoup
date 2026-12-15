@@ -1,6 +1,9 @@
 "use client";
 
+import { Instrument_Serif } from "next/font/google";
 import { useEffect, useState } from "react";
+
+const serif = Instrument_Serif({ weight: "400", style: "italic", subsets: ["latin"] });
 
 function inSeason(d: Date) {
   const m = d.getMonth();
@@ -16,10 +19,9 @@ export default function SeasonalTree() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => setNow(new Date()), []);
   if (!now || !inSeason(now)) return null;
-  const year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
 
   return (
-    <div className="mb-7 flex flex-col items-center" aria-label={`Happy holidays and a happy ${year}`}>
+    <div className="mb-7 flex flex-col items-center" aria-label="Happy Holidays and Happy New Year">
       <svg width="88" height="104" viewBox="0 0 120 142" aria-hidden className="overflow-visible">
         <defs>
           <linearGradient id="st-fir" x1="0" y1="0" x2="0" y2="1">
@@ -46,9 +48,12 @@ export default function SeasonalTree() {
           <circle key={`${x}-${y}`} cx={x} cy={y} r="2.1" fill="#f6e2a8" className="st-light" style={{ animationDelay: `${delay}s` }} />
         ))}
       </svg>
-      <p className="mt-3 text-[11px] font-medium tracking-[0.22em] text-[#a8823a] uppercase dark:text-[#e2c47a]">
-        Happy holidays · Happy {year}
-      </p>
+      <p className={`${serif.className} mt-3 text-[24px] leading-none text-ink`}>Happy Holidays</p>
+      <div className="mt-2.5 flex items-center gap-2.5 text-[10.5px] font-medium tracking-[0.24em] text-[#a8823a] uppercase dark:text-[#e2c47a]">
+        <span className="h-px w-6 bg-current opacity-50" />
+        &amp; Happy New Year
+        <span className="h-px w-6 bg-current opacity-50" />
+      </div>
     </div>
   );
 }
