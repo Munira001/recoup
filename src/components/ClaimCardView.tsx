@@ -269,16 +269,15 @@ export default function ClaimCardView({
                           <Check size={13} strokeWidth={2.5} />
                         </span>
                         <span className="text-[12.5px] leading-snug text-ink">
-                          You&apos;re on the list. <span className="text-black/50">We&apos;ll email you the day it launches.</span>
+                          Saved. <span className="text-black/50">We&apos;ll email you once, the day it launches.</span>
                         </span>
                       </div>
                     ) : (
                       <>
                         <p className="mb-2.5 text-[12px] leading-snug text-black/55">
-                          Be first to know when it launches. Until then, use <span className="font-medium text-ink">Send from my email</span> above.
+                          One email, the day it launches. No newsletter spam. Until then, use <span className="font-medium text-ink">Send from my email</span>.
                         </p>
-                        <form onSubmit={joinWaitlist} className="flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1 pl-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition focus-within:border-emerald/40 focus-within:ring-4 focus-within:ring-emerald/10 dark:bg-white/[0.04]">
-                          <Bell size={14} className="shrink-0 text-black/35" />
+                        <form onSubmit={joinWaitlist} className="flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1 pl-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition focus-within:border-emerald/40 focus-within:ring-4 focus-within:ring-emerald/10 dark:bg-white/[0.04]">
                           <input
                             type="email"
                             required
@@ -291,7 +290,7 @@ export default function ClaimCardView({
                           <button
                             type="submit"
                             disabled={notifyState === "saving"}
-                            className="shrink-0 rounded-full bg-gradient-to-r from-emerald to-[#3ddc97] px-4 py-1.5 text-[12.5px] font-semibold text-white shadow-[0_4px_12px_-4px_rgba(16,120,80,0.5)] transition hover:brightness-105 disabled:opacity-60"
+                            className="shrink-0 rounded-full bg-ink px-4 py-1.5 text-[12.5px] font-medium text-white transition hover:opacity-85 disabled:opacity-60"
                           >
                             {notifyState === "saving" ? "Saving…" : "Notify me"}
                           </button>
