@@ -51,7 +51,7 @@ export default function ChatClient() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
-  const started = useRef(false);
+  const started = useRef<string | false>(false);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -87,8 +87,12 @@ export default function ChatClient() {
 
   useEffect(() => {
     const q = params.get("q");
-    if (q && !started.current) {
-      started.current = true;
+    if (q && started.current !== q) {
+      if (started.current !== false) {
+        window.location.reload();
+        return;
+      }
+      started.current = q;
       send(q);
     }
   }, [params, send]);

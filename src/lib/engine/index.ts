@@ -637,7 +637,12 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
   const history = req.history ?? [];
   const detected = classify(text);
   const newFlightNo = parseFlightNumber(text);
-  if (state.card && !sel && detected && (detected !== state.type || newFlightNo)) {
+  const newMerchant = detected === "subscription" ? findMerchant(text)?.id : undefined;
+  const switchedPurchase = detected === "subscription" && state.type === "subscription" && (
+    (newMerchant && state.fields.merchant && newMerchant !== state.fields.merchant)
+    || (state.fields.category === "subscription" && !!categoryFromText(text))
+  );
+  if (state.card && !sel && detected && (detected !== state.type || newFlightNo || switchedPurchase)) {
     state.fields = {};
     delete state.type;
     delete state.card;
