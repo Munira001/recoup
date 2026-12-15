@@ -38,7 +38,17 @@ AGENT_TOKEN = "__AGENT_TOKEN__"
 FLIGHT_AGENT = "__FLIGHT_AGENT__"
 LETTER_AGENT = "__LETTER_AGENT__"
 FOLLOWUP_AGENT = "__FOLLOWUP_AGENT__"
-HELPERS = {FLIGHT_AGENT: "Flight Check", LETTER_AGENT: "Letter Writer"}
+REFUND_AGENT = "__REFUND_AGENT__"
+INVOICE_AGENT = "__INVOICE_AGENT__"
+HELPERS = {FLIGHT_AGENT: "Flight Check", LETTER_AGENT: "Letter Writer", REFUND_AGENT: "Refund", INVOICE_AGENT: "Invoice"}
+FLIGHT_NO_RE = r"\b(?=[a-z0-9]?[a-z])[a-z0-9]{2}\s?\d{2,4}\b"
+FLIGHT_RE = r"\b(flights?|airline|airways|boarding|delayed|cancell?ed flight)\b|\b(?=[a-z0-9]?[a-z])[a-z0-9]{2}\d{2,4}\b"
+INVOICE_RE = r"\b(invoices?|clients?|unpaid|overdue|owes? me|freelanc\w*|upwork|fiverr|toptal|contractor)\b"
+REFUND_RE = (
+    r"\b(subscriptions?|subscribed|charged?|refunds?|renew\w*|trial|membership|orders?|ordered|deliver\w*|package|parcel|item|"
+    r"netflix|spotify|adobe|amazon|jumia|ebay|etsy|temu|shein|uber eats|doordash|deliveroo|glovo|just eat|chowdeck|"
+    r"tinder|bumble|hinge|match|grindr|app store|google play|apple)\b"
+)
 HELPER_TIMEOUT = 12
 FOLLOW_UP_DAYS = (14, 28)
 CARD_PROTOCOL_VERSION = "1"
@@ -210,6 +220,24 @@ def _set_pending(ctx: Context, user: str, value: dict | None) -> None:
     ctx.storage.set("pending", json.dumps(pending))
 
 
+def _kind(low: str) -> str | None:
+    if re.search(FLIGHT_NO_RE, low) and re.search(r"\bflights?\b", low):
+        return "flight"
+    if re.search(INVOICE_RE, low):
+        return "invoice"
+    if re.search(REFUND_RE, low):
+        return "subscription"
+    if re.search(FLIGHT_RE, low):
+        return "flight"
+    return None
+
+
+def _specialist(kind: str | None, state: dict) -> str | None:
+    if kind == "subscription" and (state.get("fields") or {}).get("category") == "freelance":
+        kind = "invoice"
+    return {"flight": FLIGHT_AGENT, "invoice": INVOICE_AGENT, "subscription": REFUND_AGENT}.get(kind or "")
+
+
 def _route(message: str, session: dict) -> str | None:
     state = session.get("state") or {}
     card = state.get("card") or {}
@@ -218,15 +246,17 @@ def _route(message: str, session: dict) -> str | None:
         action = json.loads(message).get("action") if message.startswith("{") else None
     except (json.JSONDecodeError, AttributeError):
         action = None
-    if action == "draft_letter" or (not action and card.get("status") == "eligible" and re.search(r"\b(draft|write)\b.*\b(letter|claim)\b|^(yes|yes please)$", low)):
+    if action == "draft_letter" or (not action and card.get("status") == "eligible" and re.search(r"\b(draft|write)\b.*\b(letter|claim|request)\b|^(yes|yes please)$", low)):
         return LETTER_AGENT
-    flight_no = re.search(r"\b(?=[a-z0-9]?[a-z])[a-z0-9]{2}\s?\d{2,4}\b", low)
-    new_flight = bool(flight_no and re.search(r"\bflights?\b", low))
-    if action or (card and not new_flight):
+    if action:
         return None
-    if new_flight or state.get("type") == "flight" or re.search(r"\b(flight|airline|airways|delayed|cancell?ed flight|boarding)\b|\b(?=[a-z0-9]?[a-z])[a-z0-9]{2}\d{2,4}\b", low):
-        return FLIGHT_AGENT
-    return None
+    kind = _kind(low)
+    if card:
+        new_claim = kind == "flight" and re.search(FLIGHT_NO_RE, low) or (kind and kind != card.get("type"))
+        return _specialist(kind, {}) if new_claim else None
+    if state.get("type"):
+        return _specialist(state["type"], state)
+    return _specialist(kind, state)
 
 
 def _engine(ctx: Context, sender: str, message: str, session: dict) -> dict | None:

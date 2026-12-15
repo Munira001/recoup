@@ -41,6 +41,8 @@ Recoup recovers money people are owed. Tell it what happened in one sentence and
 Recoup is a coordinator that hands work to specialist agents on Agentverse:
 - **Recoup Flight Check** checks the flight record and the passenger law that applies.
 - **Recoup Letter Writer** drafts the claim letter citing the exact law or policy.
+- **Recoup Refund** handles subscription, app, dating-app, online-order and food-delivery refunds.
+- **Recoup Invoice** handles unpaid invoices and freelance payments (Upwork, Fiverr and direct clients).
 - **Recoup Follow-up** tracks filed claims and tells Recoup to check in with you on day 14 and day 28, right here in ASI:One.
 
 Free to check. No win, no fee.
@@ -65,6 +67,22 @@ HELPER_PROFILES = {
         "file": "helper.py",
         "short": "Recoup's letter specialist: drafts claim letters that cite the exact law or refund policy, in English, French, Spanish or Portuguese.",
         "readme": "# Recoup Letter Writer\n\nPart of the Recoup multi-agent system. When a claim is eligible, the Recoup coordinator agent (@recoup) asks it to draft the claim letter: it names the law or policy, the amount, the deadline and the evidence, ready to send.\n\nTalk to Recoup in ASI:One: https://asi1.ai/ai/recoup",
+    },
+    "refund": {
+        "name": "Recoup Refund",
+        "title": "Refund",
+        "kind": "refund",
+        "file": "helper.py",
+        "short": "Recoup's refund specialist: subscription, app, dating-app, online-order and food-delivery refunds, using each company's refund policy and consumer law.",
+        "readme": "# Recoup Refund\n\nPart of the Recoup multi-agent system. The Recoup coordinator agent (@recoup) hands it refund claims: unwanted subscription renewals (Netflix, Adobe, Spotify), dating apps (Tinder, Bumble, Hinge), online orders (Amazon, Jumia, eBay) and food delivery (Uber Eats, DoorDash, Glovo). It matches the company's refund policy and consumer law, estimates the odds and returns the claim card.\n\nTalk to Recoup in ASI:One: https://asi1.ai/ai/recoup",
+    },
+    "invoice": {
+        "name": "Recoup Invoice",
+        "title": "Invoice",
+        "kind": "invoice",
+        "file": "helper.py",
+        "short": "Recoup's invoice specialist: unpaid invoices and freelance payments, with statutory late-payment interest and a firm payment request.",
+        "readme": "# Recoup Invoice\n\nPart of the Recoup multi-agent system. The Recoup coordinator agent (@recoup) hands it unpaid invoices and freelance payments (direct clients, Upwork, Fiverr). It works out the amount owed, statutory late-payment interest where it applies and the next step, and returns the claim card.\n\nTalk to Recoup in ASI:One: https://asi1.ai/ai/recoup",
     },
     "followup": {
         "name": "Recoup Follow-up",
@@ -112,7 +130,8 @@ def main() -> None:
     def render(file: str, extra: dict) -> str:
         code = (HERE / file).read_text().replace("# __MODELS__", models)
         subs = {"__ENGINE_URL__": engine, "__WEB_URL__": web, "__AGENT_TOKEN__": token, "__COORDINATOR__": addrs["recoup"],
-                "__FLIGHT_AGENT__": addrs["flight"], "__LETTER_AGENT__": addrs["letter"], "__FOLLOWUP_AGENT__": addrs["followup"], **extra}
+                "__FLIGHT_AGENT__": addrs["flight"], "__LETTER_AGENT__": addrs["letter"], "__FOLLOWUP_AGENT__": addrs["followup"],
+                "__REFUND_AGENT__": addrs["refund"], "__INVOICE_AGENT__": addrs["invoice"], **extra}
         for k, v in subs.items():
             code = code.replace(k, v)
         return code
