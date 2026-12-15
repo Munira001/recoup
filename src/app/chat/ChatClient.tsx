@@ -123,6 +123,13 @@ export default function ChatClient() {
 
   const onAction = (a: ClaimAction) => send(JSON.stringify(a.selection), a.label);
   const lastCardIdx = msgs.map((m) => !!m.card).lastIndexOf(true);
+  const latestFor = new Map<string, number>();
+  const firstFor = new Map<string, number>();
+  msgs.forEach((m, i) => {
+    if (!m.card) return;
+    latestFor.set(m.card.claimId, i);
+    if (!firstFor.has(m.card.claimId)) firstFor.set(m.card.claimId, i);
+  });
 
   return (
     <div className="flex h-dvh flex-col bg-white">
@@ -155,9 +162,9 @@ export default function ChatClient() {
               m.role === "user" ? (
                 <div key={i} className="animate-rise ml-auto w-fit max-w-[85%] rounded-[22px] bg-[#f2f3f1] px-4 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-black/90">{m.text}</div>
               ) : (
-                <div key={i} className="animate-rise space-y-3">
+                <div key={i} className={`animate-rise flex gap-3 ${m.card && i === latestFor.get(m.card.claimId) && i !== firstFor.get(m.card.claimId) ? "flex-col-reverse" : "flex-col"}`}>
                   <p className="max-w-[90%] text-[15px] leading-relaxed text-black/80">{m.text}</p>
-                  {m.card && <ClaimCardView card={m.card} onAction={i === lastCardIdx ? onAction : undefined} />}
+                  {m.card && i === latestFor.get(m.card.claimId) && <ClaimCardView card={m.card} onAction={i === lastCardIdx ? onAction : undefined} />}
                 </div>
               ),
             )}
