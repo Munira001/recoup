@@ -220,9 +220,11 @@ def _route(message: str, session: dict) -> str | None:
         action = None
     if action == "draft_letter" or (not action and card.get("status") == "eligible" and re.search(r"\b(draft|write)\b.*\b(letter|claim)\b|^(yes|yes please)$", low)):
         return LETTER_AGENT
-    if action or card:
+    flight_no = re.search(r"\b(?=[a-z0-9]?[a-z])[a-z0-9]{2}\s?\d{2,4}\b", low)
+    new_flight = bool(flight_no and re.search(r"\bflights?\b", low))
+    if action or (card and not new_flight):
         return None
-    if state.get("type") == "flight" or re.search(r"\b(flight|airline|airways|delayed|cancell?ed flight|boarding)\b|\b[a-z]{2}\s?\d{2,4}\b", low):
+    if new_flight or state.get("type") == "flight" or re.search(r"\b(flight|airline|airways|delayed|cancell?ed flight|boarding)\b|\b(?=[a-z0-9]?[a-z])[a-z0-9]{2}\d{2,4}\b", low):
         return FLIGHT_AGENT
     return None
 

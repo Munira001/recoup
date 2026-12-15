@@ -636,6 +636,13 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
 
   const history = req.history ?? [];
   const detected = classify(text);
+  const newFlightNo = parseFlightNumber(text);
+  if (state.card && !sel && detected && (detected !== state.type || (newFlightNo && newFlightNo !== state.fields.flightNumber))) {
+    state.fields = {};
+    delete state.type;
+    delete state.card;
+    delete state.claimId;
+  }
   if (!state.type || (detected && detected !== state.type && !state.card)) {
     let type = detected;
     let llm: LlmExtraction | null = null;
