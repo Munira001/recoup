@@ -2,6 +2,7 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 
+const VO = process.env.VO ?? "/tmp/vo2";
 const W = 1280, H = 800, BASE = process.env.BASE ?? "http://localhost:3000";
 const out = "/tmp/howto"; fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out);
 const b = await chromium.connectOverCDP("http://localhost:29229");
@@ -46,7 +47,7 @@ async function newClaim() {
   await wait(0.6);
 }
 
-const D = JSON.parse(fs.readFileSync("/tmp/vo/durations.json", "utf8"));
+const D = JSON.parse(fs.readFileSync(`${VO}/durations.json`, "utf8"));
 const marks = [];
 async function say(i, step, text) {
   await caption(step, text);
@@ -63,13 +64,13 @@ await cdp.send("Page.startScreencast", { format: "jpeg", quality: 85, maxWidth: 
 const t0 = Date.now();
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await wait(0.5);
-let s0 = await say(0, "", "Recoup gets back money you're owed: flights, invoices, subscriptions");
+let s0 = await say(0, "", "Recoup gets back money you're owed");
 await hold(0, s0);
 await page.goto(BASE + "/chat", { waitUntil: "networkidle" });
 s0 = await say(1, 1, "Say what happened in one sentence");
 await ask("My Ryanair flight FR1234 from Dublin to Barcelona on Nov 3 was 4 hours late");
 await hold(1, s0, 0.2);
-s0 = await say(2, 2, "Recoup checks the flight and the law, and shows what you're owed");
+s0 = await say(2, 2, "It checks the flight and the law, and shows what you're owed");
 await hold(2, s0);
 await click("Draft my claim letter");
 s0 = await say(3, 3, "It writes the claim letter, citing the exact law");
@@ -77,25 +78,40 @@ await wait(1.5);
 await page.mouse.wheel(0, 500);
 await hold(3, s0);
 await page.mouse.wheel(0, 700);
-s0 = await say(4, 4, "Send it in one tap. Recoup follows up and escalates if they refuse");
+s0 = await say(4, 4, "Send it in one tap. Recoup follows up and escalates");
 await hold(4, s0);
 await newClaim();
-s0 = await say(5, 5, "Works for any airline, anywhere in the world");
-await ask("Kenya Airways KQ9874 from Nairobi to Lagos on Nov 3 was 6 hours late");
-await hold(5, s0, 1.2);
+s0 = await say(5, 5, "Online orders and marketplaces");
+await ask("My Jumia order of ₦45,000 never arrived");
+await wait(1.2);
+await click("Draft my claim letter");
+await page.waitForResponse((r) => r.url().includes("/api/engine"), { timeout: 45000 }).catch(() => {});
+await hold(5, s0, 0.2);
+s0 = await say(6, 6, "Add photos and receipts as proof");
+await ask("JM-40021987");
+await wait(0.8);
+const up = page.waitForResponse((r) => r.url().includes("/api/engine"), { timeout: 45000 }).catch(() => {});
+await page.locator('input[type="file"]').setInputFiles("/tmp/jumia-receipt.png");
+await up;
+await hold(6, s0, 0.8);
 await newClaim();
-s0 = await say(6, 6, "Unpaid invoices: legal interest and late fees added for you");
-await ask("Northwind Ltd hasn't paid my £1,800 invoice, 45 days overdue. I'm in London");
-await hold(6, s0, 1.5);
+s0 = await say(7, 7, "Freelance work: Upwork, Fiverr and invoices");
+await ask("My Upwork client hasn't released $600 for a finished milestone");
+await hold(7, s0, 1);
 await newClaim();
-s0 = await say(7, 7, "Any subscription: refunds and cancellations");
-await ask("Netflix charged me $15.49 after I cancelled");
-await hold(7, s0, 1.5);
+s0 = await say(8, 8, "Subscriptions and dating apps");
+await ask("Tinder charged me $29.99 after I cancelled");
+await hold(8, s0, 1);
+await newClaim();
+s0 = await say(9, 9, "English, Français, Español, Português");
+await ask("Mi pedido de Mercado Libre nunca llegó, pagué 80 dólares");
+await wait(3.5);
+await hold(9, s0, 1.2);
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.locator("#pricing").scrollIntoViewIfNeeded();
 await page.mouse.wheel(0, 120);
-s0 = await say(8, "", "Free to check. 20% only if you get paid. getrecoup.vercel.app");
-await hold(8, s0, 1.2);
+s0 = await say(10, "", "Free to check. 20% only if you get paid. getrecoup.vercel.app");
+await hold(10, s0, 1.2);
 const end = Date.now();
 clearInterval(keepAlive);
 await cdp.send("Page.stopScreencast");
@@ -117,7 +133,7 @@ execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i",
   "-vf", `fps=30,scale=${W}:${H}:flags=lanczos,format=yuv420p`, "-c:v", "libx264", "-preset", "slow",
   "-crf", "24", "-an", "/tmp/howto/silent.mp4"]);
 const v0 = sel[0].t;
-const inputs = marks.flatMap((m) => ["-i", `/tmp/vo/${m.i}.mp3`]);
+const inputs = marks.flatMap((m) => ["-i", `${VO}/${m.i}.mp3`]);
 const filters = marks.map((m, k) => `[${k + 1}:a]adelay=${Math.max(0, Math.round(m.t - v0))}:all=1[a${k}]`).join(";");
 const mix = `${filters};${marks.map((_, k) => `[a${k}]`).join("")}amix=inputs=${marks.length}:normalize=0,apad[a]`;
 execFileSync("ffmpeg", ["-v", "error", "-y", "-i", "/tmp/howto/silent.mp4", ...inputs, "-filter_complex", mix,
