@@ -6,12 +6,16 @@ import Nav from "@/components/Nav";
 import BrandLogo from "@/components/BrandLogo";
 import PhoneDemo from "@/components/PhoneDemo";
 import StatsStrip from "@/components/StatsStrip";
+import SeasonalTree from "@/components/SeasonalTree";
 
 const FAQ: [string, string][] = [
   ["Is it really free to check?", "Yes. Checking a claim, seeing the amount and getting the drafted letter costs nothing. Recoup only charges 20% of what you actually recover."],
   ["Is Recoup a law firm?", "No. Recoup applies the published rules (EU261, UK261, Canada's APPR, US DOT rules, the Montreal Convention, late-payment law and merchant refund policies) and drafts letters you send in your own name. You stay in control of every step."],
   ["Which flights qualify?", "Fixed compensation: flights out of the EU or UK (or into them on an EU or UK airline) that arrived 3+ hours late or were cancelled at short notice, flights to, from or within Canada, and late-notice cancellations in India. Refunds: US and Indian flights that were cancelled or badly delayed. Costs back: most other international flights, under the Montreal Convention."],
-  ["What do you do with my data?", "Only what the claim needs: flight number, invoice details or the charge. Nothing is sold or shared. Claims stay on your device until accounts launch."],
+  ["What else can it claim besides flights?", "Subscriptions charged after you cancelled, renewals and trials, missing or damaged orders, food delivery, unpaid invoices and freelance work, and dating apps. Describe what happened and Recoup finds the rule that applies."],
+  ["Who sends the claim?", "You do, in your own name. Recoup writes the letter, tells you where to file it and reminds you to follow up. Sending it for you is coming soon."],
+  ["How long until I get paid?", "Merchant refunds often arrive within days; airlines and late payers can take a few weeks. If they stall, Recoup gives you the next step: a reminder, the regulator, a chargeback or small claims."],
+  ["What do you do with my data?", "Only what the claim needs: flight number, invoice details or the charge. Nothing is sold or shared. Claims stay on your device, or in your account if you sign in."],
 ];
 
 export default function Home() {
@@ -25,6 +29,7 @@ export default function Home() {
         <Nav />
         <section className="mx-auto grid min-h-[calc(100svh-104px)] max-w-[1040px] items-center gap-14 px-6 py-12 md:grid-cols-2 md:gap-6 md:py-6">
           <div className="flex flex-col items-center text-center">
+            <SeasonalTree />
             <h1 className=" text-[44px] leading-[1.05] font-semibold tracking-[-0.035em] text-balance text-ink md:text-[52px]">
               Get back the money you&apos;re owed
             </h1>

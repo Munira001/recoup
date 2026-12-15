@@ -130,3 +130,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-rise, .animate-word, .animate-think, .animate-drift, .animate-shimmer { animation: none; }
 }
+
+@keyframes st-twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+.st-light { animation: st-twinkle 2.8s ease-in-out infinite; }
+.st-pulse { animation: st-twinkle 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .st-light, .st-pulse { animation: none; opacity: 0.85; }
+}
