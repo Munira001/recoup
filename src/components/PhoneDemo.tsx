@@ -272,6 +272,7 @@ const SCENE_SECONDS = 11.8;
 export default function PhoneDemo() {
   const video = useRef<HTMLVideoElement>(null);
   const [i, setI] = useState(0);
+  const [idle, setIdle] = useState(true);
   const go = (k: number) => {
     const v = video.current;
     if (!v) return;
@@ -296,9 +297,12 @@ export default function PhoneDemo() {
             onTimeUpdate={(e) => {
               const k = Math.min(SCENES.length - 1, Math.floor(e.currentTarget.currentTime / SCENE_SECONDS));
               if (k !== i) setI(k);
+              const isIdle = e.currentTarget.currentTime % SCENE_SECONDS < 2.8;
+              if (isIdle !== idle) setIdle(isIdle);
             }}
             className="h-full w-full object-cover"
           />
+          <IdleHome show={idle} />
           <ScreenChrome />
         </div>
       </IPhone>
@@ -321,6 +325,36 @@ export default function PhoneDemo() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+const RECENT: [string, string, string, boolean][] = [
+  ["Adobe", "Refunded", "$59.99", true],
+  ["Ryanair", "Filed · day 6", "$270", false],
+  ["Northwind Studio", "Reminder 2 sent", "$2,410", false],
+];
+
+function IdleHome({ show }: { show: boolean }) {
+  return (
+    <div aria-hidden className={`pointer-events-none absolute inset-x-5 top-[104px] z-10 transition-opacity duration-500 ${show ? "opacity-100" : "opacity-0"}`}>
+      <p className="text-[10.5px] font-semibold tracking-[0.08em] text-black/40 uppercase">Your claims</p>
+      <div className="mt-2.5 space-y-2">
+        {RECENT.map(([who, status, amount, done]) => (
+          <div key={who} className="flex items-center gap-2.5 rounded-2xl bg-white p-2.5 pr-3 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_6px_18px_-10px_rgba(0,0,0,0.18)] ring-1 ring-black/[0.04]">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-black/[0.06]">
+              {who === "Northwind Studio" ? <FileText size={15} strokeWidth={1.6} className="text-black/70" /> : <BrandLogo name={who} className="h-[55%] w-[55%]" />}
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[12px] font-semibold text-black">{who}</span>
+              <span className={`block text-[10.5px] ${done ? "text-emerald" : "text-black/45"}`}>{status}</span>
+            </span>
+            <span className={`text-[13px] font-semibold tracking-[-0.01em] ${done ? "text-emerald" : "text-black/80"}`}>{amount}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-9 text-center text-[19px] font-semibold tracking-[-0.025em] text-black">What are you owed?</p>
+      <p className="mt-1 text-center text-[11.5px] text-black/45">Say it in one sentence.</p>
     </div>
   );
 }

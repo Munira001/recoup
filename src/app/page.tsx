@@ -1,4 +1,4 @@
-import { ArrowRight, Plane, Receipt, Repeat, ShoppingBag } from "lucide-react";
+import { ArrowRight, Check, Plane, Receipt, Repeat, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import CheckBox from "@/components/CheckBox";
 import { ASI_ONE_URL, Mark, MENU_LINKS } from "@/components/brand";
@@ -41,9 +41,7 @@ export default function Home() {
 
         <section id="how-it-works" className="mx-auto max-w-[880px] scroll-mt-20 px-6 pt-16">
           <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">See how it works</h2>
-          <p className="mx-auto mt-2 max-w-[520px] text-center text-[15px] text-black/50">
-            A narrated walkthrough of the real app, from one sentence to a claim. Can&apos;t play video? <a href="#how-it-works-text" className="text-emerald underline-offset-2 hover:underline">Read the steps instead</a>.
-          </p>
+          <p className="mx-auto mt-2 max-w-[520px] text-center text-[15px] text-black/50">The real app, from one sentence to a filed claim.</p>
           <div className="mt-6 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.25)]">
             <video
               src="/demo/how-it-works.mp4"
@@ -68,134 +66,56 @@ export default function Home() {
               </li>
             ))}
           </ol>
+        </section>
 
-          <div id="how-it-works-text" className="mt-10 scroll-mt-20 rounded-2xl border border-black/[0.06] bg-white p-6 text-[15px] leading-[1.6] text-black/75 md:p-8">
-            <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">Prefer to read? How it works, step by step</h3>
-            <ol className="mt-4 list-decimal space-y-3 pl-5 marker:font-semibold marker:text-emerald">
-              <li>
-                <span className="font-medium text-ink">Tell Recoup what happened.</span> Open the app and type one sentence in your own words. Add the
-                company, the amount and the date if you know them, for example &ldquo;My Jumia order of ₦45,000 never arrived&rdquo;. If something is
-                missing, Recoup asks.
-              </li>
-              <li>
-                <span className="font-medium text-ink">Recoup checks your case.</span> For flights it looks up the real flight record and the passenger
-                law that applies (EU261, UK261, Canada, US, India, the Montreal Convention and local rules). For invoices it adds legal interest and late
-                fees. For refunds and orders it uses the company&apos;s refund policy and your consumer rights.
-              </li>
-              <li>
-                <span className="font-medium text-ink">You see what you&apos;re owed.</span> A claim card shows the amount, the rule it comes from, your
-                chance of success and where to send the claim.
-              </li>
-              <li>
-                <span className="font-medium text-ink">Recoup writes the letter.</span> Tap &ldquo;Draft my claim letter&rdquo;. You get a ready-to-send
-                letter that names the law or policy. Check it, then send it from your own email or the company&apos;s claim form, or enter your email and
-                Recoup sends you the claim pack.
-              </li>
-              <li>
-                <span className="font-medium text-ink">It follows up until you&apos;re paid.</span> Recoup reminds you if there&apos;s no reply. If the
-                company refuses, tap &ldquo;They refused&rdquo; and it writes the next step: a regulator complaint, a card dispute (chargeback), a
-                platform dispute or a final demand.
-              </li>
-              <li>
-                <span className="font-medium text-ink">Tap &ldquo;I got paid&rdquo;.</span> Checking is free. Recoup keeps 20% only if you get money
-                back.
-              </li>
-            </ol>
+        <section id="introducing" className="mx-auto max-w-[960px] scroll-mt-20 px-6 pt-24">
+          <div className="mx-auto max-w-[560px]"><StatsStrip /></div>
+          <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">What Recoup recovers</h2>
+          <p className="mx-auto mt-2 max-w-[480px] text-center text-[15px] text-black/50">Any company, in any country. These are the most common.</p>
+          <div className="mt-10 grid gap-4 md:grid-cols-2">
+            <Category n={1} title="Delayed and cancelled flights" line="EU261, UK261, Canada, US, India and the Montreal Convention." icon={Plane} example={["Ryanair", "FR1234 · Dublin to Barcelona · 4h 12m late", "$270"]} brands={["Lufthansa", "Emirates", "Qatar Airways", "Air Canada", "United Airlines", "Turkish Airlines"]} />
+            <Category n={2} title="Unpaid invoices and freelance work" line="Statutory interest, late fees and platform escrow rules." icon={Receipt} example={["Northwind Studio", "£1,800 invoice · 45 days overdue", "$2,410"]} brands={["Upwork", "Fiverr", "Freelancer.com", "Toptal"]} />
+            <Category n={3} title="Subscriptions and dating apps" line="Charged after cancelling, renewals and trials." icon={Repeat} example={["Adobe", "Creative Cloud · charged after cancelling", "$59.99"]} brands={["Netflix", "Spotify", "Apple", "ChatGPT", "Tinder", "LinkedIn"]} />
+            <Category n={4} title="Online orders and food delivery" line="Missing, damaged or wrong items, through buyer protection." icon={ShoppingBag} example={["Jumia", "Order never arrived · ₦45,000", "$29"]} brands={["eBay", "Etsy", "Uber Eats", "DoorDash", "Deliveroo", "Zomato"]} />
+          </div>
+        </section>
 
-            <h4 className="mt-8 text-[16px] font-semibold text-ink">What you can type</h4>
-            <dl className="mt-3 grid gap-4 sm:grid-cols-2">
-              {[
-                ["Delayed or cancelled flight", "My Ryanair flight FR1234 from Dublin to Barcelona on Nov 3 was 4 hours late"],
-                ["Unpaid invoice", "A client owes me $2,400 for an invoice that's 30 days overdue"],
-                ["Freelance platform", "My Upwork client hasn't released $600 for a finished milestone"],
-                ["Subscription or dating app", "Tinder charged me $29.99 after I cancelled"],
-                ["Online order or marketplace", "My eBay item arrived broken, $120"],
-                ["Restaurant or food delivery", "My Uber Eats order was missing items, I paid $32"],
-              ].map(([t, ex]) => (
-                <div key={t}>
-                  <dt className="font-medium text-ink">{t}</dt>
-                  <dd className="mt-1">
-                    <Link href={`/chat?q=${encodeURIComponent(ex)}`} className="text-emerald underline-offset-2 hover:underline">
-                      &ldquo;{ex}&rdquo;
-                    </Link>
-                  </dd>
-                </div>
+        <section id="pricing" className="mx-auto max-w-[560px] scroll-mt-20 px-6 pt-24">
+          <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">Pricing</h2>
+          <div className="mt-8 rounded-3xl border border-black/[0.07] bg-white p-8 text-center shadow-[0_24px_60px_-36px_rgba(15,81,50,0.35)]">
+            <div className="text-[56px] leading-none font-semibold tracking-[-0.04em] text-ink">20%</div>
+            <p className="mt-2 text-[15px] text-black/55">only when you get paid</p>
+            <ul className="mx-auto mt-7 max-w-[300px] space-y-3 text-left text-[14.5px] text-black/75">
+              {["Free to check and draft your claim", "No win, no fee", "Paid straight to you: Recoup never holds your money"].map((t) => (
+                <li key={t} className="flex gap-3">
+                  <Check size={16} strokeWidth={2.2} className="mt-0.5 shrink-0 text-emerald" />
+                  {t}
+                </li>
               ))}
-            </dl>
-            <p className="mt-6 text-[13px] text-black/45">
-              Works for any company, not only the ones named here. Recoup isn&apos;t a law firm, so check each letter before you send it.
+            </ul>
+            <Link href="/chat" className="mt-8 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[15px] font-medium text-white transition hover:bg-emerald">
+              Check what you&apos;re owed <ArrowRight size={15} />
+            </Link>
+            <p className="mt-4 text-[13px] text-black/45">
+              Also on <a href={ASI_ONE_URL} target="_blank" rel="noreferrer" className="font-medium text-black/70 underline-offset-2 hover:underline">ASI:One</a>, with the same claim cards and tracking.
             </p>
           </div>
         </section>
 
-        <article id="introducing" className="mx-auto max-w-[560px] scroll-mt-20 px-6 pt-10 pb-24 text-[16px] leading-[1.65] text-black/80">
-          <StatsStrip />
-          <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-ink">Introducing Recoup</h2>
-          <p className="mt-6">
-            Airlines owe you up to $650 for a late flight. Clients owe you interest when they pay late. Merchants refund charges you never meant to pay.
-            Almost nobody claims, because claiming is homework: find the rule, work out the amount, write the letter, chase the reply.
-          </p>
-          <p className="mt-4">
-            Recoup does the homework. Tell it what happened in one sentence. Its agents check the law, show you exactly what you&apos;re owed,
-            draft the claim and follow up until you&apos;re paid. Instead of a wall of text, you get a visual card you can act on.
-          </p>
-
-          <Section n={1} title="Delayed and cancelled flights" icon={Plane} example={["Ryanair", "FR1234 · Dublin to Barcelona · 4h 12m late", "$270"]} brands={["Air Canada", "Lufthansa", "Turkish Airlines", "Qatar Airways", "American Airlines", "Emirates", "Singapore Airlines", "United Airlines", "Ethiopian Airlines", "Southwest"]}>
-            Recoup finds the passenger law that covers your flight, wherever you flew. EU261 and UK261 pay $270 to $650 per passenger for 3+ hour delays
-            out of Europe and the UK, Canada pays up to CA$1,000, the US and India require refunds, and the Montreal Convention makes airlines repay your
-            delay costs on international flights in 140+ countries. Recoup pulls the flight record, applies the right rule and drafts the claim.
-          </Section>
-          <Section n={2} title="Unpaid invoices and freelance work" icon={Receipt} example={["Northwind Studio", "£1,800 invoice · 45 days overdue · interest + late fee", "$2,410"]} brands={["Upwork", "Fiverr", "Freelancer.com", "Toptal"]}>
-            For freelancers and small businesses. Recoup adds the statutory interest and fixed late fees the law already gives you, then runs a five-step
-            reminder plan that ends with a formal letter before action. Working on Upwork, Fiverr or Freelancer.com? It uses the platform&apos;s payment
-            protection and dispute process to get funds released.
-          </Section>
-          <Section n={3} title="Subscriptions and dating apps" icon={Repeat} example={["Adobe", "Creative Cloud · charged after cancelling", "$59.99"]} brands={["Netflix", "Spotify", "Apple", "YouTube", "ChatGPT", "Microsoft", "Tinder", "Badoo", "OkCupid", "LinkedIn"]}>
-            Charged after you cancelled, or want out? Recoup knows the refund and cancellation rules for Netflix, Spotify, Amazon Prime, ChatGPT, Adobe,
-            Apple, Tinder, Bumble, Hinge, gyms and more, and writes a request for any other company too.
-          </Section>
-          <Section n={4} title="Online orders and food delivery" icon={ShoppingBag} example={["Jumia", "Order never arrived · ₦45,000", "$29"]} brands={["Etsy", "eBay", "Vinted", "Facebook Marketplace", "Uber Eats", "DoorDash", "Deliveroo", "Just Eat", "Swiggy", "Zomato"]}>
-            Parcel never arrived, item damaged or wrong, food order missing, or a restaurant overcharged you? Recoup uses each store&apos;s buyer
-            protection (Amazon A-to-z, eBay Money Back Guarantee, Etsy Purchase Protection and more), writes the refund request and, if they refuse,
-            the card dispute.
-          </Section>
-
-          <h3 id="pricing" className="mt-14 scroll-mt-20 text-[20px] font-semibold tracking-[-0.02em] text-ink">Pricing</h3>
-          <p className="mt-3">
-            Checking is free. If Recoup recovers money, it keeps 20% and you keep 80%. If nothing comes back, you pay nothing.
-            Recoup never holds your money: airlines, clients and merchants pay you directly.
-          </p>
-          <div className="mt-6 grid grid-cols-3 overflow-hidden rounded-2xl border border-black/[0.07] text-center">
-            {[["$0", "to check"], ["20%", "only if paid"], ["< 60s", "to know"]].map(([v, l]) => (
-              <div key={l} className="border-r border-black/[0.07] px-2 py-4 last:border-r-0">
-                <div className="text-[22px] font-semibold tracking-[-0.02em] text-emerald">{v}</div>
-                <div className="text-[12px] text-black/45">{l}</div>
-              </div>
-            ))}
-          </div>
-
-          <h3 className="mt-14 text-[20px] font-semibold tracking-[-0.02em] text-ink">Use it where you already chat</h3>
-          <p className="mt-3">
-            Use Recoup right here, or chat with it in <a href={ASI_ONE_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2">ASI:One</a>.
-            You get the same claim cards, letters and tracking either way.
-          </p>
-
-          <h3 id="faq" className="mt-14 scroll-mt-20 text-[20px] font-semibold tracking-[-0.02em] text-ink">Questions</h3>
-          <div className="mt-2 divide-y divide-black/[0.07]">
+        <section id="faq" className="mx-auto max-w-[640px] scroll-mt-20 px-6 pt-24 pb-24">
+          <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">Questions</h2>
+          <div className="mt-6 divide-y divide-black/[0.07] text-[16px]">
             {FAQ.map(([q, a]) => (
               <details key={q} className="group py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-ink">
                   {q}
                   <span className="text-black/30 transition group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-2 text-[15px] text-black/60">{a}</p>
+                <p className="mt-2 text-[15px] leading-[1.6] text-black/60">{a}</p>
               </details>
             ))}
           </div>
-
-          <p className="mt-12">Most people are owed something. Find out what you&apos;re owed.</p>
-          <p className="mt-4 font-medium text-ink">— The Recoup team</p>
-        </article>
+        </section>
 
         <section className="px-6 pb-24 text-center">
           <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Check what you&apos;re owed</h2>
@@ -224,41 +144,43 @@ export default function Home() {
   );
 }
 
-function Section({ n, title, icon: Icon, example, brands, children }: { n: number; title: string; icon: typeof Plane; example: [string, string, string]; brands?: string[]; children: React.ReactNode }) {
+function Category({ n, title, line, icon: Icon, example, brands }: { n: number; title: string; line: string; icon: typeof Plane; example: [string, string, string]; brands: string[] }) {
   const [who, what, amount] = example;
   return (
-    <section className="mt-12">
-      <h3 className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] text-ink">
-        {n}. {title}
-        <Icon size={17} strokeWidth={1.8} className="text-emerald" />
-      </h3>
-      <p className="mt-3">{children}</p>
-      <div className="mt-5 flex items-center gap-3 rounded-2xl border border-black/[0.07] bg-white p-3 pr-4">
-        <span className="keep-light grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-black/[0.06] bg-white">
+    <Link
+      href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription", "My online order never arrived"][n])}`}
+      className="group flex flex-col rounded-3xl border border-black/[0.07] bg-white p-6 transition hover:border-emerald/30 hover:shadow-[0_24px_60px_-36px_rgba(15,81,50,0.35)]"
+    >
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-mint/20 text-emerald">
+        <Icon size={18} strokeWidth={1.8} />
+      </span>
+      <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.02em] text-ink">{title}</h3>
+      <p className="mt-1 text-[14px] text-black/50">{line}</p>
+      <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[#f6f7f5] p-3 pr-4">
+        <span className="keep-light grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-black/[0.06]">
           <BrandLogo name={who} className="h-[52%] w-[52%]" />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block text-[14px] font-semibold text-ink">{who}</span>
-          <span className="block truncate text-[12.5px] text-black/50">{what}</span>
+          <span className="block truncate text-[12px] text-black/50">{what}</span>
         </span>
         <span className="text-right leading-tight">
           <span className="block text-[17px] font-semibold tracking-[-0.02em] text-emerald">{amount}</span>
           <span className="block text-[11px] text-black/40">owed</span>
         </span>
       </div>
-      {brands && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      <div className="mt-auto flex items-center justify-between pt-5">
+        <div className="flex -space-x-1.5">
           {brands.map((b) => (
-            <span key={b} title={b} className="keep-light grid h-9 w-9 place-items-center rounded-lg border border-black/[0.06] bg-white">
-              <BrandLogo name={b} className="h-[62%] w-[62%]" />
+            <span key={b} title={b} className="keep-light grid h-8 w-8 place-items-center rounded-full bg-white ring-2 ring-[var(--sheet,#fff)] shadow-[0_0_0_1px_rgba(0,0,0,0.06)]">
+              <BrandLogo name={b} className="h-[55%] w-[55%]" />
             </span>
           ))}
-          <span className="ml-1 text-[12px] text-black/40">and any other {n === 1 ? "airline" : "company"}</span>
         </div>
-      )}
-      <Link href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription", "My online order never arrived"][n])}`} className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-emerald hover:underline">
-        Try it <ArrowRight size={14} />
-      </Link>
-    </section>
+        <span className="inline-flex items-center gap-1 text-[14px] font-medium text-emerald">
+          Try it <ArrowRight size={14} className="transition group-hover:translate-x-0.5" />
+        </span>
+      </div>
+    </Link>
   );
 }

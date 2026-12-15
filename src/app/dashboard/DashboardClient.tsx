@@ -64,7 +64,7 @@ export default function DashboardClient() {
             ["Identified", usd(identified)],
             ["Recovered", usd(recovered)],
             ["Active claims", String(active)],
-            ["Success rate", filed ? `${Math.round((paid / filed) * 100)}%` : "–"],
+            paid ? ["Success rate", `${Math.round((paid / filed) * 100)}%`] : ["Filed", String(filed)],
           ].map(([l, v]) => (
             <div key={l} className="rounded-3xl bg-[#f6f7f5] p-5">
               <div className="text-xs font-medium text-black/45">{l}</div>

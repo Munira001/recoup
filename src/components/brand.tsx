@@ -22,7 +22,7 @@ export function Logo({ className = "" }: { className?: string }) {
 }
 
 export const MENU_LINKS: [string, string][] = [
-  ["Introducing Recoup", "/#introducing"],
+  ["What it recovers", "/#introducing"],
   ["Check what you're owed", "/chat"],
   ["My claims", "/dashboard"],
   ["Pricing", "/#pricing"],

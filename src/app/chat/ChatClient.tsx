@@ -183,7 +183,7 @@ export default function ChatClient() {
       <div className="shrink-0 bg-gradient-to-t from-white via-white to-white/0">
         <div className="mx-auto max-w-2xl px-5 pt-3 pb-5">
           {suggestions.length > 0 && !busy && (
-            <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+            <div className="no-scrollbar -mx-5 mb-3 flex gap-2 overflow-x-auto px-5 pb-1 [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-32px),transparent)]">
               {suggestions.map((s) => (
                 <button key={s} onClick={() => send(s)} className="flex shrink-0 items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-black/70 shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_4px_12px_-6px_rgba(0,0,0,0.15)] hover:text-emerald">
                   {logoFor(s) && <span className="grid place-items-center dark:rounded-full dark:bg-[#fff] dark:p-[3px]"><BrandLogo name={s} className="h-4 w-4" /></span>}

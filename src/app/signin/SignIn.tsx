@@ -61,19 +61,25 @@ export default function SignIn() {
           <p className="mt-8 rounded-2xl bg-mint/15 p-4 text-[14px] text-emerald">Check your inbox: we sent a sign-in link to {email}.</p>
         ) : (
           <form onSubmit={submit} className="mt-8 space-y-3">
-            <button type="button" onClick={() => oauth("google")} className={providerBtn}>
-              <GoogleIcon /> Continue with Google
-            </button>
-            <button type="button" onClick={() => oauth("github")} className={providerBtn}>
-              <GitHubIcon /> Continue with GitHub
-            </button>
-            <div className="flex items-center gap-3 py-2 text-[12px] text-black/35">
-              <span className="h-px flex-1 bg-black/10" />or<span className="h-px flex-1 bg-black/10" />
-            </div>
+            {OAUTH.includes("google") && (
+              <button type="button" onClick={() => oauth("google")} className={providerBtn}>
+                <GoogleIcon /> Continue with Google
+              </button>
+            )}
+            {OAUTH.includes("github") && (
+              <button type="button" onClick={() => oauth("github")} className={providerBtn}>
+                <GitHubIcon /> Continue with GitHub
+              </button>
+            )}
+            {OAUTH.length > 0 && (
+              <div className="flex items-center gap-3 py-2 text-[12px] text-black/35">
+                <span className="h-px flex-1 bg-black/10" />or<span className="h-px flex-1 bg-black/10" />
+              </div>
+            )}
             <input
               type="email"
               required
-                            value={email}
+              value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@email.com"
               className="w-full rounded-full border border-black/10 px-5 py-3 text-[15px] outline-none focus:border-black/30"
@@ -91,6 +97,8 @@ export default function SignIn() {
     </main>
   );
 }
+
+const OAUTH = (process.env.NEXT_PUBLIC_AUTH_PROVIDERS ?? "").split(",").filter(Boolean);
 
 const providerBtn =
   "flex w-full items-center justify-center gap-2.5 rounded-full border border-black/10 py-3 text-[15px] font-medium text-ink transition hover:bg-black/[0.03]";
