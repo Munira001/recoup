@@ -313,7 +313,7 @@ export default function PhoneDemo() {
                 k === i ? "bg-white text-black shadow-[0_1px_2px_rgba(0,0,0,0.06),0_6px_16px_-6px_rgba(0,0,0,0.15)]" : "text-black/40"
               }`}
             >
-              <span className={`grid h-5 w-5 place-items-center ${k === i ? "" : "opacity-50 grayscale"}`}>
+              <span className={`grid h-5 w-5 place-items-center ${sc.chipImg.startsWith("logo:") ? "rounded-[5px] bg-[#fff] dark:ring-1 dark:ring-white/10" : ""} ${k === i ? "" : "opacity-50 grayscale dark:opacity-80"}`}>
                 <Glyph name={sc.chipImg} size={15} className={sc.chipImg.startsWith("logo:") ? "h-4 w-4" : "text-black/70"} />
               </span>
               {sc.chip}
