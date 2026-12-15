@@ -256,7 +256,7 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
         source === "live flight data"
           ? "Verified with live flight data"
           : source === "live route"
-            ? "Flight found in live data · delay reported by you"
+            ? `Flight found in live data · ${f.cancelled === "true" ? "cancellation" : "delay"} reported by you`
             : "Reported by you",
     },
   ];
