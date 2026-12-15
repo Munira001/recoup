@@ -100,12 +100,28 @@ function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null
   const type = state.type;
   if (type === "flight") {
     set("flightNumber", parseFlightNumber(text) ?? llm?.flightNumber?.replace(/\s+/g, "").toUpperCase());
-    set("date", parseDate(text) ?? llm?.date);
+    const date = parseDate(text) ?? llm?.date;
+    if (date && f.date && date !== f.date) {
+      for (const k of ["lookedUp", "verified", "conflict", "liveDelayMinutes", "scheduledArrival", "actualArrival"]) delete f[k];
+    }
+    set("date", date);
     const route = parseRoute(text);
     set("from", route.from ?? findAirport(llm?.from ?? undefined)?.iata);
     set("to", route.to ?? findAirport(llm?.to ?? undefined)?.iata);
-    const delay = parseDelayMinutes(text) ?? (llm?.delayHours != null ? Math.round(llm.delayHours * 60) : undefined);
+    let delay = parseDelayMinutes(text) ?? (llm?.delayHours != null ? Math.round(llm.delayHours * 60) : undefined);
+    if (f.conflict === "pending") {
+      if (/\bwrong date\b/i.test(text)) {
+        for (const k of ["date", "lookedUp", "verified", "conflict", "liveDelayMinutes", "scheduledArrival", "actualArrival"]) delete f[k];
+      } else if (/\b(use (the )?live|live data|data is right|it was on time)\b/i.test(text)) {
+        f.conflict = "live";
+        delay = undefined;
+      } else if (delay != null || /\b(my (delay|time)|i'?m sure|use mine|keep mine)\b/i.test(text)) {
+        f.conflict = "user";
+        delay ??= Number(f.reportedDelayMinutes);
+      }
+    }
     set("delayMinutes", delay);
+    set("reportedDelayMinutes", delay);
     if (/cancel/i.test(text) || llm?.cancelled) f.cancelled = "true";
     if (/\b(weather|storm|snow|fog|atc|air traffic|strike by air traffic|security alert)\b/i.test(text) || llm?.extraordinary) f.extraordinary = "true";
     if (/\b(no|not|wasn'?t|nothing)\b.*\b(weather|strike)\b/i.test(text)) delete f.extraordinary;
@@ -187,6 +203,21 @@ function card(
   return c;
 }
 
+function niceDate(d: string): string {
+  const t = Date.parse(`${d}T00:00:00Z`);
+  return Number.isNaN(t) ? d : new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+function clock(ts: string): string {
+  return ts.match(/\d{2}:\d{2}/)?.[0] ?? ts;
+}
+
+function duration(min: number): string {
+  if (min < 60) return `${Math.round(min)} min`;
+  const h = Math.round((min / 60) * 10) / 10;
+  return `${h} hour${h === 1 ? "" : "s"}`;
+}
+
 async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "state">> {
   const f = state.fields;
   if (!f.flightNumber || !f.date) {
@@ -207,12 +238,38 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
       if (rec.to) { f.to = rec.to.iata; AIRPORTS[rec.to.iata] ??= rec.to; }
       if (rec.airline) f.airline = rec.airline;
       if (rec.cancelled) f.cancelled = "true";
-      if (rec.arrivalDelayMinutes != null) f.delayMinutes = String(Math.max(0, rec.arrivalDelayMinutes));
+      if (rec.scheduledArrival) f.scheduledArrival = rec.scheduledArrival;
+      if (rec.actualArrival) f.actualArrival = rec.actualArrival;
+      if (rec.arrivalDelayMinutes != null) {
+        const live = Math.max(0, rec.arrivalDelayMinutes);
+        const reported = f.reportedDelayMinutes ? Number(f.reportedDelayMinutes) : null;
+        f.liveDelayMinutes = String(live);
+        if (!rec.cancelled && reported != null && reported - live >= 60) f.conflict = "pending";
+        else f.delayMinutes = String(live);
+      }
       if (rec.distanceKm) f.distanceKm = String(rec.distanceKm);
     }
   } else if (f.verified) {
     source = f.verified === "true" ? "live flight data" : "live route";
   }
+
+  if (f.conflict === "pending") {
+    const reported = Number(f.reportedDelayMinutes);
+    const live = Number(f.liveDelayMinutes);
+    const times = f.scheduledArrival && f.actualArrival
+      ? ` (scheduled ${clock(f.scheduledArrival)}, landed ${clock(f.actualArrival)} UTC)`
+      : "";
+    return {
+      reply: `You said ${f.flightNumber} on ${niceDate(f.date)} arrived ${duration(reported)} late. Live flight data shows it ${live < 15 ? "arrived on time" : `arrived ${duration(live)} late`}${times}. Which is right?`,
+      card: null,
+      suggestions: ["Use the live data", `It was ${duration(reported)} late`, "Wrong date"],
+    };
+  }
+  if (f.conflict === "live" && f.liveDelayMinutes) {
+    f.delayMinutes = f.liveDelayMinutes;
+    source = "live flight data";
+  }
+  if (f.conflict === "user") source = "your delay";
 
   const from = findAirport(f.from);
   const to = findAirport(f.to);
@@ -247,8 +304,11 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
   const evidence = [
     { label: "Flight", value: `${f.flightNumber}${f.airline ? ` · ${f.airline}` : ""}` },
     { label: "Route", value: `${from.city} (${from.iata}) → ${to.city} (${to.iata})` },
-    { label: "Date", value: f.date },
+    { label: "Date", value: niceDate(f.date) },
     { label: f.cancelled === "true" ? "Status" : "Arrival delay", value: f.cancelled === "true" ? "Cancelled" : `${(Number(f.delayMinutes) / 60).toFixed(1)} hours` },
+    ...(source === "live flight data" && f.scheduledArrival && f.actualArrival && f.cancelled !== "true"
+      ? [{ label: "Arrival (UTC)", value: `Scheduled ${clock(f.scheduledArrival)} · landed ${clock(f.actualArrival)}` }]
+      : []),
     { label: "Distance", value: `${a.distanceKm?.toLocaleString("en-US")} km` },
     {
       label: "Source",
@@ -257,7 +317,9 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
           ? "Verified with live flight data"
           : source === "live route"
             ? `Flight found in live data · ${f.cancelled === "true" ? "cancellation" : "delay"} reported by you`
-            : "Reported by you",
+            : source === "your delay"
+              ? `Delay reported by you · live data showed ${Number(f.liveDelayMinutes) < 15 ? "on time" : duration(Number(f.liveDelayMinutes))}`
+              : "Reported by you",
     },
   ];
 
@@ -304,7 +366,7 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
   f.amount = String(a.amount);
   f.currency = a.currency!;
   return {
-    reply: `Good news: ${f.flightNumber} qualifies. You're owed about ${usd(a.amountUsd!)} (${local} under ${a.law}).${a.deadline ? ` You have until ${a.deadline} to claim.` : ""} Want me to draft the claim letter?`,
+    reply: `Good news: ${f.flightNumber} qualifies. You're owed about ${usd(a.amountUsd!)} (${local} under ${a.law}).${a.deadline ? ` You have until ${a.deadline} to claim.` : ""}${source === "your delay" ? " Live data didn't show this delay, so keep proof like a delay email or boarding pass." : ""} Want me to draft the claim letter?`,
     card: c,
     suggestions: ["Draft my claim letter"],
   };
