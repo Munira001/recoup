@@ -241,7 +241,7 @@ def _specialist(kind: str | None, state: dict) -> str | None:
 def _route(message: str, session: dict) -> str | None:
     state = session.get("state") or {}
     card = state.get("card") or {}
-    low = message.lower()
+    low = re.sub(r"\S+@\S+", " ", message.lower())
     try:
         action = json.loads(message).get("action") if message.startswith("{") else None
     except (json.JSONDecodeError, AttributeError):
