@@ -65,10 +65,10 @@ Please investigate and require ${airline} to pay what is owed. I've attached my 
 ${sign(f.name)}`;
     return {
       title: `Escalated: ${card.amountLocal ?? "compensation"} from ${airline}`,
-      recipient: body.replace(/^the /, "").replace(/^./, (c) => c.toUpperCase()),
+      recipient: body.replace(/^the airline's /, `${airline}${airline.endsWith("s") ? "'" : "'s"} `).replace(/^the /, "").replace(/^./, (c) => c.toUpperCase()),
       letter,
       howTo: `${howTo} If that fails too, you can claim through the small-claims court${european ? " (EU: European Small Claims Procedure, up to €5,000; UK: Money Claim Online)" : f.regime === "MONTREAL" ? ". Under the Montreal Convention you can usually sue in your home country if the airline operates there" : " in your country"}.`,
-      evidence: [{ label: "Escalation", value: body.replace(/^the /, "") }],
+      evidence: [{ label: "Escalation", value: body.replace(/^the airline's /, `${airline}${airline.endsWith("s") ? "'" : "'s"} `).replace(/^the /, "") }],
     };
   }
 
