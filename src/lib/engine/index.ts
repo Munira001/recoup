@@ -200,8 +200,9 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
     f.lookedUp = "true";
     const rec = await lookupFlight(f.flightNumber, f.date);
     if (rec) {
-      source = "live flight data";
-      f.verified = "true";
+      const confirmed = rec.cancelled || rec.arrivalDelayMinutes != null;
+      source = confirmed ? "live flight data" : "live route";
+      f.verified = confirmed ? "true" : "route";
       if (rec.from) { f.from = rec.from.iata; AIRPORTS[rec.from.iata] ??= rec.from; }
       if (rec.to) { f.to = rec.to.iata; AIRPORTS[rec.to.iata] ??= rec.to; }
       if (rec.airline) f.airline = rec.airline;
@@ -210,7 +211,7 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
       if (rec.distanceKm) f.distanceKm = String(rec.distanceKm);
     }
   } else if (f.verified) {
-    source = "live flight data";
+    source = f.verified === "true" ? "live flight data" : "live route";
   }
 
   const from = findAirport(f.from);
@@ -249,7 +250,15 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
     { label: "Date", value: f.date },
     { label: f.cancelled === "true" ? "Status" : "Arrival delay", value: f.cancelled === "true" ? "Cancelled" : `${(Number(f.delayMinutes) / 60).toFixed(1)} hours` },
     { label: "Distance", value: `${a.distanceKm?.toLocaleString("en-US")} km` },
-    { label: "Source", value: source === "live flight data" ? "Verified with live flight data" : "Reported by you" },
+    {
+      label: "Source",
+      value:
+        source === "live flight data"
+          ? "Verified with live flight data"
+          : source === "live route"
+            ? "Flight found in live data · delay reported by you"
+            : "Reported by you",
+    },
   ];
 
   f.regime = a.regime ?? "";
