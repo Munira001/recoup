@@ -438,7 +438,7 @@ async function fileClaim(state: EngineState): Promise<Omit<EngineResponse, "stat
     } else sentNote = direct ? `Sent to ${counterparty} with you in copy. ` : `Sent the claim pack to ${user}, with how to submit it. `;
     state.fields.sentAt = new Date().toISOString();
   }
-  const failNote = state.fields.emailFailed === "true" ? "I couldn't email the claim pack just now, so send the letter yourself: tap Copy or Open in email on the card. " : "";
+  const failNote = state.fields.emailFailed === "true" ? "I couldn't email the claim pack just now. Tap Download claim pack on the card to save it, then send the letter yourself with Send from my email. " : "";
   delete state.fields.emailFailed;
   const c = card(state, prev.type, "filed", {
     ...prev,

@@ -7,7 +7,7 @@ import {
   UtensilsCrossed,
   Bell, Building2, CalendarDays, Check, Clock, Copy, Database, FileText, Gauge, Banknote, MapPin, MessageSquare,
   ExternalLink, PenLine, Percent, Plane, Receipt, Repeat, Ruler, Scale, Search, Send, Store, User, Wallet, type LucideIcon,
-  Share2,
+  Share2, Download,
 } from "lucide-react";
 import { useState } from "react";
 import type { ClaimAction, ClaimCard } from "@/lib/engine/types";
@@ -21,6 +21,32 @@ const TYPE_META = {
   food: { icon: UtensilsCrossed, label: "Food order refund", found: "Your refund playbook" },
   freelance: { icon: Briefcase, label: "Freelance payment", found: "Your payment playbook" },
 } as const;
+
+function downloadPack(card: ClaimCard) {
+  const lines = [
+    `RECOUP CLAIM PACK · ${card.claimId}`,
+    card.title,
+    card.legalBasis ? `Legal basis: ${card.legalBasis}` : "",
+    card.deadline ? `Deadline: ${card.deadline}` : "",
+    "",
+    "DETAILS",
+    ...card.evidence.map((e) => `- ${e.label}: ${e.value}`),
+    "",
+    `HOW TO SEND IT TO ${(card.recipient ?? "the company").toUpperCase()}`,
+    ...(card.links ?? []).filter((l) => !l.href.startsWith("mailto:")).map((l) => `- ${l.label}: ${l.href}`),
+    "- Or email the letter below from your own email address, and keep the sent email as proof.",
+    "- If there's no reply in 14 days, come back to Recoup and tap \"They refused or didn't reply\" for the next step.",
+    "",
+    "LETTER",
+    card.letter ?? "",
+    "",
+    "Recoup isn't a law firm. Check the letter before sending.",
+  ];
+  const url = URL.createObjectURL(new Blob([lines.filter((l, i) => l || lines[i - 1]).join("\n")], { type: "text/plain" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `Recoup-claim-${card.claimId}.txt` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 const EVIDENCE_ICONS: [RegExp, LucideIcon][] = [
   [/escalat/i, Scale],
@@ -204,6 +230,12 @@ export default function ClaimCardView({
                 <ExternalLink size={13} /> {l.label}
               </a>
             ))}
+            <button
+              onClick={() => downloadPack(card)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-4 py-2 text-[13px] font-medium text-emerald transition hover:bg-mint/35"
+            >
+              <Download size={13} /> Download claim pack
+            </button>
             {copied && <span className="self-center text-[12px] text-black/45">Letter copied, paste it in</span>}
           </div>
         )}
