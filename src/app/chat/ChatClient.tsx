@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Plus } from "lucide-react";
+import { ArrowUp, Paperclip, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,8 +22,25 @@ const STARTERS = [
   "My Ryanair flight FR1234 from Dublin to Barcelona on Nov 3 was 4 hours late",
   "A client owes me $2,400 for an invoice that's 30 days overdue",
   "Adobe charged me $59.99 after I cancelled",
-  "Cancel my Netflix subscription and refund the last charge",
+  "My Jumia order of ₦45,000 never arrived",
+  "My Upwork client hasn't released $600 for a finished milestone",
 ];
+
+async function shrink(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d")?.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.82));
+    return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
+}
 
 export default function ChatClient() {
   const params = useSearchParams();
@@ -75,6 +92,30 @@ export default function ChatClient() {
     }
   }, [params, send]);
 
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploadError, setUploadError] = useState("");
+  const upload = async (list: FileList | null) => {
+    if (!list?.length || !state?.claimId || busy) return;
+    setUploadError("");
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.set("claimId", state.claimId);
+      for (const f of Array.from(list).slice(0, 5)) form.append("files", await shrink(f));
+      const res = await fetch("/api/evidence", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+      const names = (data.files as { name: string }[]).map((f) => f.name).join(", ");
+      setBusy(false);
+      await send(JSON.stringify({ action: "attach", claim_id: state.claimId, files: JSON.stringify(data.files) }), `Attached ${names}`);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : "Upload failed");
+      setBusy(false);
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
   const onAction = (a: ClaimAction) => send(JSON.stringify(a.selection), a.label);
   const lastCardIdx = msgs.map((m) => !!m.card).lastIndexOf(true);
 
@@ -100,7 +141,7 @@ export default function ChatClient() {
             <div className="pt-[12vh] text-center">
               <Mark size={30} className="mx-auto" />
               <h1 className="mt-5 text-[40px] leading-tight font-semibold tracking-[-0.035em]">What are you owed?</h1>
-              <p className="mx-auto mt-3 max-w-sm text-[15px] text-black/50">A late flight, an unpaid invoice or a charge you didn&apos;t want. Say it in one sentence.</p>
+              <p className="mx-auto mt-3 max-w-sm text-[15px] text-black/50">A late flight, an unpaid invoice, an order that never came or a charge you didn&apos;t want. Say it in one sentence, in English, French, Spanish or Portuguese.</p>
             </div>
           )}
           <div className="space-y-5">
@@ -145,6 +186,14 @@ export default function ChatClient() {
             <button type="button" aria-label="New claim" onClick={() => { setMsgs([]); setState(undefined); setSuggestions(STARTERS); }} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-black/60 hover:bg-black/[0.04]">
               <Plus size={18} strokeWidth={1.7} />
             </button>
+            {state?.claimId && state.card && (
+              <>
+                <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => upload(e.target.files)} />
+                <button type="button" aria-label="Add photos or receipts" title="Add photos or receipts" onClick={() => fileRef.current?.click()} disabled={busy} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-black/60 hover:bg-black/[0.04] disabled:opacity-30">
+                  <Paperclip size={17} strokeWidth={1.7} />
+                </button>
+              </>
+            )}
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -156,7 +205,8 @@ export default function ChatClient() {
               <ArrowUp size={17} />
             </button>
           </form>
-          <p className="mt-2 text-center text-[11px] text-black/35">Recoup isn&apos;t a law firm. Check letters before sending.</p>
+          {uploadError && <p className="mt-2 text-center text-[12px] text-red-600">{uploadError}</p>}
+          <p className="mt-2 text-center text-[11px] text-black/35">Recoup isn&apos;t a law firm. Check letters before sending. Write in English, Français, Español or Português.</p>
         </div>
       </div>
     </div>

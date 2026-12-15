@@ -120,3 +120,19 @@ export async function markFollowUpSent(id: string, sent: number) {
     .update({ follow_ups_sent: sent + 1, follow_up_on: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) })
     .eq("id", id);
 }
+
+export async function uploadEvidence(claimId: string, file: File): Promise<{ path: string; name: string } | null> {
+  const client = db();
+  if (!client) return null;
+  const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
+  const path = `${claimId.toUpperCase()}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await client.storage.from("evidence").upload(path, file, { contentType: file.type, upsert: false });
+  return error ? null : { path, name: file.name.slice(0, 80) };
+}
+
+export async function evidenceLinks(paths: string[], seconds = 3600): Promise<{ path: string; url: string }[]> {
+  const client = db();
+  if (!client || !paths.length) return [];
+  const { data } = await client.storage.from("evidence").createSignedUrls(paths, seconds);
+  return (data ?? []).filter((d) => d.signedUrl && d.path).map((d) => ({ path: d.path!, url: d.signedUrl as string }));
+}

@@ -104,9 +104,9 @@ ${sign(f.name)}`;
 
 Hello ${m.name} Support,
 
-I'm requesting a full refund of ${paid} for my ${cat === "food" ? "food " : ""}order${f.chargeDate ? ` placed on ${f.chargeDate}` : ""}${f.email ? ` (account ${f.email})` : ""}. Order number: [order number].
+I'm requesting a full refund of ${paid} for my ${cat === "food" ? "food " : ""}order${f.chargeDate ? ` placed on ${f.chargeDate}` : ""}${f.email ? ` (account ${f.email})` : ""}.${f.orderNumber ? ` Order number: ${f.orderNumber}.` : ""}
 
-What happened: ${reason}. I've attached the order confirmation${/arrived|delivered/.test(reason) && !/damaged|wrong|missing/.test(reason) ? "" : " and photos"}.
+What happened: ${reason}.${f.attachments && f.attachments !== "[]" ? " I've attached photos and receipts as evidence." : ""}
 
 Please refund the full amount to my original payment method within 14 days. If you can't, please explain why in writing, and I will ask my card issuer or payment provider to reverse the payment.
 

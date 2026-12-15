@@ -4,6 +4,7 @@ export interface OutgoingEmail {
   replyTo?: string;
   subject: string;
   text: string;
+  attachments?: { filename: string; path: string }[];
 }
 
 export type SendResult = { ok: true; id: string } | { ok: false; error: string };
@@ -25,6 +26,7 @@ export async function sendEmail(mail: OutgoingEmail): Promise<SendResult> {
         reply_to: mail.replyTo,
         subject: mail.subject,
         text: mail.text,
+        attachments: mail.attachments?.length ? mail.attachments : undefined,
       }),
       signal: AbortSignal.timeout(15000),
     });

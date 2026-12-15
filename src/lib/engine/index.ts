@@ -7,6 +7,7 @@ import { assessInvoice, invoiceJurisdiction, jurisdictionFromText } from "./invo
 import { flightLetter, invoiceLetter, subscriptionLetter } from "./letters";
 import { complete, llmEnabled, parseJsonLoose } from "./llm";
 import { parseDate, parseDaysOverdue, parseDelayMinutes, parseFlightNumber, parseMoney, parseRoute } from "./parse";
+import { evidenceLinks } from "../db";
 import { MERCHANTS, categoryFromText, categoryOf, extractMerchantName, findMerchant, resolveMerchant } from "./subscriptions";
 import {
   formatMoney,
@@ -136,6 +137,8 @@ function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null
       const short = f.awaitingMerchant && /^[\w+&.' -]{2,30}$/.test(text.trim()) && text.trim().split(/\s+/).length <= 3 ? text.trim() : undefined;
       set("merchantName", extractMerchantName(text) ?? named ?? short);
     }
+    const orderNo = text.match(/\border\s*(?:number|no\.?|#|id|ref(?:erence)?)?\s*(?:is|:)?\s*#?([A-Z0-9][A-Z0-9-]{4,30})/i)?.[1];
+    if (orderNo && /\d/.test(orderNo)) f.orderNumber = orderNo;
     const cat = m?.category ?? (f.merchant ? categoryOf(resolveMerchant(f)) : undefined) ?? categoryFromText(text) ?? (f.category as string | undefined);
     if (cat) f.category = cat;
     if ((!cat || cat === "subscription") && /\b(cancel|unsubscribe)\b/i.test(text)) f.wantsCancel = "true";
@@ -416,7 +419,11 @@ async function fileClaim(state: EngineState): Promise<Omit<EngineResponse, "stat
           ? "Send this to your client through the platform's messages, so it's on record."
           : "Paste this into the merchant's support chat or email it to their support address."
         : "Email this to your client from your own account.";
+    const files = JSON.parse(state.fields.attachments || "[]") as { path: string; name: string }[];
+    const links = await evidenceLinks(files.map((a) => a.path), 7 * 86400);
+    const attachments = links.map((l) => ({ filename: files.find((a) => a.path === l.path)?.name ?? "evidence", path: l.url }));
     const result = await sendEmail({
+      attachments,
       to: direct ? [counterparty!] : [user],
       cc: direct ? [user] : undefined,
       replyTo: user,
@@ -426,15 +433,13 @@ async function fileClaim(state: EngineState): Promise<Omit<EngineResponse, "stat
         : `Your Recoup claim is ready.\n\n${howTo}\n\nRecoup will remind you on ${followUp} if there's no reply.\n\n---\n\n${prev.letter}`,
     });
     if (!result.ok) {
-      return {
-        reply: `I couldn't send the email (${result.error}). Your letter is still ready below. Copy it, or try again.`,
-        card: prev,
-        suggestions: ["File it now"],
-      };
-    }
-    sentNote = direct ? `Sent to ${counterparty} with you in copy. ` : `Sent the claim pack to ${user}, with how to submit it. `;
+      console.warn(`claim email failed: ${result.error}`);
+      state.fields.emailFailed = "true";
+    } else sentNote = direct ? `Sent to ${counterparty} with you in copy. ` : `Sent the claim pack to ${user}, with how to submit it. `;
     state.fields.sentAt = new Date().toISOString();
   }
+  const failNote = state.fields.emailFailed === "true" ? "I couldn't email the claim pack just now, so send the letter yourself: tap Copy or Open in email on the card. " : "";
+  delete state.fields.emailFailed;
   const c = card(state, prev.type, "filed", {
     ...prev,
     evidence: user && sentNote ? [...prev.evidence, { label: "Emailed", value: user }] : prev.evidence,
@@ -443,7 +448,7 @@ async function fileClaim(state: EngineState): Promise<Omit<EngineResponse, "stat
   return {
     reply: sentNote && !sentNote.startsWith("Sent to ")
       ? `${sentNote}Submit it to ${c.recipient === "Client" ? "your client" : c.recipient} using the steps in that email. I'll remind you on ${followUp} if there's no reply. Track it in your dashboard.`
-      : `${sentNote}Filed. I'll follow up with ${c.recipient} on ${followUp} if there's no reply, and escalate after that. Track it in your dashboard.`,
+      : `${failNote}${sentNote}Filed. I'll follow up with ${c.recipient} on ${followUp} if there's no reply, and escalate after that. Track it in your dashboard.`,
     card: c,
     suggestions: ["Start a new claim"],
   };
@@ -531,9 +536,21 @@ function draft(state: EngineState): Omit<EngineResponse, "state"> | null {
     const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
     letter = invoiceLetter(f, a, a.daysOverdue >= 21 ? "demand" : "reminder");
   } else {
-    letter = subscriptionLetter(f, resolveMerchant(f)!);
+    const m = resolveMerchant(f)!;
+    const cat = categoryOf(m);
+    if ((cat === "order" || cat === "food") && !f.orderNumber && !f.askedOrder) {
+      f.askedOrder = "true";
+      f.pending = "order";
+      return {
+        reply: `What's the order number? It's in your ${m.name} order confirmation or app. If you don't have it, tap Skip.`,
+        card: c,
+        suggestions: ["Skip"],
+      };
+    }
+    letter = subscriptionLetter(f, m);
   }
-  const next = card(state, c.type, "drafted", { ...c, letter, links: claimLinks(c.type, f, letter) });
+  const extra = f.orderNumber && !c.evidence.some((e) => e.label === "Order number") ? [{ label: "Order number", value: f.orderNumber }] : [];
+  const next = card(state, c.type, "drafted", { ...c, evidence: [...c.evidence, ...extra], letter, links: claimLinks(c.type, f, letter) });
   return {
     reply: `Here's your letter, ready to send to ${c.recipient === "Client" ? "your client" : c.recipient}. Add your name and check the details. Then send it from your own email or the official form in one tap, and I'll track the deadlines.`,
     card: next,
@@ -549,6 +566,34 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
 
   if (sel?.action === "new_claim") {
     return { reply: "Sure. What are you owed money for?", card: null, state: { fields: {} }, suggestions: START_SUGGESTIONS };
+  }
+  if (sel?.action === "attach" && state.card && state.claimId) {
+    const prefix = `${state.claimId.toUpperCase()}/`;
+    let incoming: { path: string; name: string }[] = [];
+    try {
+      incoming = (JSON.parse(String(sel.files ?? "[]")) as { path: string; name: string }[]).filter(
+        (a) => typeof a?.path === "string" && a.path.startsWith(prefix) && /^[\w-]+\/[0-9a-f-]{36}\.\w{1,5}$/.test(a.path),
+      );
+    } catch {}
+    if (incoming.length) {
+      const all = [...(JSON.parse(state.fields.attachments || "[]") as { path: string; name: string }[]), ...incoming].slice(0, 10);
+      state.fields.attachments = JSON.stringify(all);
+      const evidence = [...state.card.evidence.filter((e) => e.label !== "Attached"), { label: "Attached", value: all.map((a) => a.name).join(", ") }];
+      state.card = { ...state.card, evidence };
+      return {
+        reply: `Added ${incoming.map((a) => a.name).join(", ")} to your claim. ${state.card.status === "filed" ? "Keep it ready in case they ask for proof." : "It will go out with your claim pack."}`,
+        card: state.card,
+        state,
+        suggestions: [],
+      };
+    }
+  }
+  if (state.fields.pending === "order" && state.card?.status === "eligible" && (!sel || sel.action === "draft_letter")) {
+    delete state.fields.pending;
+    const no = [...text.matchAll(/[A-Z0-9][A-Z0-9-]{3,30}/gi)].map((x) => x[0]).find((x) => /\d/.test(x));
+    if (no && !sel) state.fields.orderNumber = no;
+    const r = draft(state);
+    if (r) return { ...r, state };
   }
   if (sel?.action === "draft_letter") {
     const r = draft(state);

@@ -17,13 +17,20 @@ Recoup recovers money people are owed. Tell it what happened in one sentence and
 ## What Recoup handles
 - **Delayed or cancelled flights, worldwide**: EU261/UK261 ($270-$650), Canada APPR (up to CA$1,000), US DOT and India DGCA refunds, and Montreal Convention delay costs for other international flights. Checks the flight record, applies the right rule, then drafts the airline claim.
 - **Unpaid invoices**: for freelancers and small businesses. Calculates statutory interest and late fees (UK Late Payment Act, EU Late Payment Directive), builds a 5-step reminder plan and drafts a formal demand letter.
-- **Subscription refunds**: refund playbooks for Amazon Prime, Adobe, Apple, Google Play, Netflix, Spotify, Disney+, Microsoft, Audible and gyms.
+- **Subscription and dating-app refunds**: Netflix, Spotify, Adobe, Apple, Google Play, Disney+, Tinder, Bumble, Hinge, Grindr, Match and any other company, including "cancel and refund".
+- **Online shopping and marketplaces**: Amazon, eBay, Etsy, Jumia, Konga, Temu, AliExpress, SHEIN, Walmart, Takealot, Mercado Libre, Vinted. Items not delivered, damaged, wrong or refused returns.
+- **Restaurants and food delivery**: Uber Eats, DoorDash, Deliveroo, Glovo, Chowdeck, Bolt Food, Just Eat, Swiggy, Zomato, talabat. Missing or wrong items and overcharges.
+- **Freelance platforms**: Upwork, Fiverr, Freelancer.com, PeoplePerHour, Toptal. Clients who won't release payment, with platform disputes and final demands.
+- **Languages**: write in English, French, Spanish or Portuguese and Recoup replies and drafts the letter in that language.
 
 ## Example prompts
 - "My Ryanair flight FR1234 from Dublin to Barcelona on Nov 3 was 4 hours late"
 - "My BA flight from London to New York was cancelled yesterday"
 - "A client owes me $2,400 for an invoice that's 30 days overdue"
 - "Adobe charged me $59.99 after I cancelled"
+- "My Jumia order of ₦45,000 never arrived"
+- "My Upwork client hasn't released $600 for a finished milestone"
+- "Tinder charged me $29.99 after I cancelled"
 
 ## How it works
 1. Describe the problem. Recoup asks only for what's missing.
@@ -33,7 +40,7 @@ Recoup recovers money people are owed. Tell it what happened in one sentence and
 Free to check. No win, no fee.
 """
 
-KEYWORDS = "refund, flight delay compensation, EU261, UK261, APPR, Montreal Convention, cancelled flight, unpaid invoice, freelancer, debt collection, subscription refund, chargeback, consumer rights, money back"
+KEYWORDS = "refund, flight delay compensation, EU261, UK261, APPR, Montreal Convention, cancelled flight, unpaid invoice, freelancer, debt collection, subscription refund, dating app refund, Tinder, online order refund, Amazon, Jumia, food delivery refund, Uber Eats, Upwork, Fiverr, freelance payment, chargeback, consumer rights, money back"
 
 
 def main() -> None:
@@ -63,7 +70,7 @@ def main() -> None:
         json={
             "name": "Recoup",
             "readme": README + f"\n\nWeb app: {web}\n\nKeywords: {KEYWORDS}",
-            "short_description": "Gets your money back: delayed-flight compensation worldwide (EU261, UK261, Canada, US, Montreal Convention), unpaid invoices and subscription refunds.",
+            "short_description": "Gets your money back: delayed-flight compensation worldwide (EU261, UK261, Canada, US, Montreal Convention), unpaid invoices, freelance payments, online orders, food delivery and subscription or dating-app refunds.",
         },
         timeout=30,
     )
