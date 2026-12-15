@@ -4,6 +4,7 @@ import { ChevronDown, Menu, Plane, Receipt, Repeat, ShoppingBag, X, type LucideI
 import Link from "next/link";
 import { useState } from "react";
 import AccountLink from "./AccountLink";
+import ThemeToggle from "./ThemeToggle";
 import { Logo, Mark } from "./brand";
 
 export { ASI_ONE_URL, Logo, Mark, MENU_LINKS } from "./brand";
@@ -85,6 +86,7 @@ export default function Nav() {
             <Mark size={14} className="text-white" />
             Launch app
           </Link>
+          <ThemeToggle />
           <button
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "Close menu" : "Open menu"}

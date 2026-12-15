@@ -234,7 +234,7 @@ function Section({ n, title, icon: Icon, example, brands, children }: { n: numbe
       </h3>
       <p className="mt-3">{children}</p>
       <div className="mt-5 flex items-center gap-3 rounded-2xl border border-black/[0.07] bg-white p-3 pr-4">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-black/[0.06] bg-white">
+        <span className="keep-light grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-black/[0.06] bg-white">
           <BrandLogo name={who} className="h-[52%] w-[52%]" />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
@@ -249,7 +249,7 @@ function Section({ n, title, icon: Icon, example, brands, children }: { n: numbe
       {brands && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {brands.map((b) => (
-            <span key={b} title={b} className="grid h-9 w-9 place-items-center rounded-lg border border-black/[0.06] bg-white">
+            <span key={b} title={b} className="keep-light grid h-9 w-9 place-items-center rounded-lg border border-black/[0.06] bg-white">
               <BrandLogo name={b} className="h-[62%] w-[62%]" />
             </span>
           ))}

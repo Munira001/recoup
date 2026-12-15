@@ -133,7 +133,7 @@ export default function ClaimCardView({
               const brand = /^(flight|merchant)$/i.test(e.label) ? (logoFor(e.value, card.recipient) ? e.value.split(" · ").at(-1)! : e.label === "Merchant" ? e.value : null) : null;
               return (
                 <div key={e.label + e.value} className="w-[104px] shrink-0">
-                  <div className={`grid aspect-square place-items-center overflow-hidden rounded-2xl ${brand ? "bg-white ring-1 ring-black/[0.07]" : "bg-[#f4f4f1]"}`}>
+                  <div className={`grid aspect-square place-items-center overflow-hidden rounded-2xl ${brand ? "keep-light bg-white ring-1 ring-black/[0.07]" : "bg-[#f4f4f1]"}`}>
                     {brand ? <BrandLogo name={logoFor(brand) ? brand : card.recipient ?? brand} className="h-[44%] w-[44%]" /> : <EIcon size={28} strokeWidth={1.4} className="text-black/60" />}
                   </div>
                   <div className="mt-1.5 line-clamp-2 text-center text-[12px] leading-tight font-semibold">{e.value}</div>
@@ -160,7 +160,7 @@ export default function ClaimCardView({
         <div className="mx-5 mt-4 rounded-2xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_8px_20px_-12px_rgba(0,0,0,0.15)]">
           <div className="flex items-center justify-between px-4 py-3">
             <button onClick={() => setShowLetter((v) => !v)} className="flex items-center gap-2.5 text-left">
-              <span className={`grid h-10 w-10 place-items-center rounded-xl ${logoFor(card.recipient) ? "bg-white ring-1 ring-black/[0.07]" : "bg-[#f4f4f1] text-black/60"}`}>
+              <span className={`grid h-10 w-10 place-items-center rounded-xl ${logoFor(card.recipient) ? "keep-light bg-white ring-1 ring-black/[0.07]" : "bg-[#f4f4f1] text-black/60"}`}>
                 {logoFor(card.recipient) ? <BrandLogo name={card.recipient!} className="h-5 w-5" /> : <PenLine size={18} strokeWidth={1.5} />}
               </span>
               <span>

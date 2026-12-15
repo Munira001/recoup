@@ -19,9 +19,17 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#fafaf7" };
 
+const THEME_SCRIPT = `try{if(localStorage.getItem("recoup-theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {process.env.NEXT_PUBLIC_MS_PROJECT_SLUG && (
+          <script defer src="https://app.merryshipmas.com/u.js" data-project={process.env.NEXT_PUBLIC_MS_PROJECT_SLUG} />
+        )}
+      </head>
       <body className={`${inter.variable} antialiased`}>{children}</body>
     </html>
   );

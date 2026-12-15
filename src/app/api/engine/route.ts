@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { recordClaim, userFromRequest } from "@/lib/db";
 import { runEngine, type EngineRequest } from "@/lib/engine";
+import { trackFetchUser } from "@/lib/shipmas";
 import { detectLang, translateIn, translateOut, type Lang } from "@/lib/engine/i18n";
 
 export const runtime = "nodejs";
@@ -19,6 +20,9 @@ export async function POST(req: Request) {
   if (body.message.length > 4000) {
     return NextResponse.json({ error: "message too long" }, { status: 413 });
   }
+  const sender = req.headers.get("x-recoup-sender");
+  const agentToken = process.env.RECOUP_AGENT_TOKEN;
+  if (sender && agentToken && req.headers.get("x-recoup-agent-token") === agentToken) after(() => trackFetchUser(sender));
   const detected = detectLang(body.message);
   const lang = (detected ?? body.state?.fields?.lang ?? "en") as Lang;
   const message = await translateIn(body.message, lang);

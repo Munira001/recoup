@@ -37,50 +37,99 @@ Recoup recovers money people are owed. Tell it what happened in one sentence and
 2. You get an interactive claim card: amount owed in USD, legal basis, deadline and evidence.
 3. Tap **Draft my claim letter**, then **File**. Recoup tracks follow-ups.
 
+## A team of agents
+Recoup is a coordinator that hands work to specialist agents on Agentverse:
+- **Recoup Flight Check** checks the flight record and the passenger law that applies.
+- **Recoup Letter Writer** drafts the claim letter citing the exact law or policy.
+- **Recoup Follow-up** tracks filed claims and tells Recoup to check in with you on day 14 and day 28, right here in ASI:One.
+
 Free to check. No win, no fee.
 """
 
 KEYWORDS = "refund, flight delay compensation, EU261, UK261, APPR, Montreal Convention, cancelled flight, unpaid invoice, freelancer, debt collection, subscription refund, dating app refund, Tinder, online order refund, Amazon, Jumia, food delivery refund, Uber Eats, Upwork, Fiverr, freelance payment, chargeback, consumer rights, money back"
 
 
+HELPER_PROFILES = {
+    "flight": {
+        "name": "Recoup Flight Check",
+        "title": "Flight Check",
+        "kind": "flight",
+        "file": "helper.py",
+        "short": "Recoup's flight specialist: checks the flight record and applies EU261, UK261, Canada APPR, US DOT, India DGCA or the Montreal Convention.",
+        "readme": "# Recoup Flight Check\n\nPart of the Recoup multi-agent system. The Recoup coordinator agent (@recoup) hands it every delayed or cancelled flight claim. It looks up the flight record, picks the passenger law that applies (EU261, UK261, Canada APPR, US DOT, India DGCA, Montreal Convention) and returns the amount owed as a claim card.\n\nTalk to Recoup in ASI:One: https://asi1.ai/ai/recoup",
+    },
+    "letter": {
+        "name": "Recoup Letter Writer",
+        "title": "Letter Writer",
+        "kind": "letter",
+        "file": "helper.py",
+        "short": "Recoup's letter specialist: drafts claim letters that cite the exact law or refund policy, in English, French, Spanish or Portuguese.",
+        "readme": "# Recoup Letter Writer\n\nPart of the Recoup multi-agent system. When a claim is eligible, the Recoup coordinator agent (@recoup) asks it to draft the claim letter: it names the law or policy, the amount, the deadline and the evidence, ready to send.\n\nTalk to Recoup in ASI:One: https://asi1.ai/ai/recoup",
+    },
+    "followup": {
+        "name": "Recoup Follow-up",
+        "title": "Follow-up",
+        "kind": "followup",
+        "file": "followup.py",
+        "short": "Recoup's follow-up specialist: tracks filed claims and tells Recoup when to check in with the user on day 14 and day 28.",
+        "readme": "# Recoup Follow-up\n\nPart of the Recoup multi-agent system. When a claim is filed, the Recoup coordinator agent (@recoup) registers it here. On day 14 and day 28 it tells Recoup the claim is due, and Recoup messages the user in ASI:One to escalate or mark it paid.\n\nTalk to Recoup in ASI:One: https://asi1.ai/ai/recoup",
+    },
+}
+ADDRESSES = HERE / "agents.json"
+
+
+def push(h: dict, address: str, code: str, name: str, readme: str, short: str) -> None:
+    files = [{"language": "python", "name": "agent.py", "value": code}]
+    requests.post(f"{API}/{address}/stop", headers=h, timeout=30)
+    r = requests.put(f"{API}/{address}/code", headers=h, json={"code": json.dumps(files)}, timeout=30)
+    print(name, "code", r.status_code, r.text[:200])
+    r.raise_for_status()
+    r = requests.put(f"{API}/{address}", headers=h, json={"name": name, "readme": readme, "short_description": short}, timeout=30)
+    print(name, "profile", r.status_code)
+    r = requests.post(f"{API}/{address}/start", headers=h, timeout=60)
+    print(name, "start", r.status_code, r.text[:200])
+    if r.status_code >= 400:
+        sys.exit(1)
+
+
 def main() -> None:
     key = os.environ["AGENTVERSE_API_KEY"]
     engine = os.environ["RECOUP_ENGINE_URL"].rstrip("/")
     web = os.environ.get("RECOUP_WEB_URL", engine).rstrip("/")
+    token = os.environ.get("RECOUP_AGENT_TOKEN", "")
     h = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    models = (HERE / "models.py").read_text()
+    addrs = json.loads(ADDRESSES.read_text()) if ADDRESSES.exists() else {}
 
-    address = os.environ.get("RECOUP_AGENT_ADDRESS")
-    if not address:
-        r = requests.post(API, headers=h, json={"name": "Recoup", "network": "mainnet"}, timeout=30)
-        r.raise_for_status()
-        address = r.json()["address"]
-        print("created", address)
+    for role, prof in [("recoup", {"name": "Recoup"})] + list(HELPER_PROFILES.items()):
+        if not addrs.get(role):
+            r = requests.post(API, headers=h, json={"name": prof["name"], "network": "mainnet"}, timeout=30)
+            r.raise_for_status()
+            addrs[role] = r.json()["address"]
+            print("created", role, addrs[role])
+    ADDRESSES.write_text(json.dumps(addrs, indent=2) + "\n")
 
-    code = (HERE / "agent.py").read_text().replace("__ENGINE_URL__", engine).replace("__WEB_URL__", web)
-    files = [{"language": "python", "name": "agent.py", "value": code}]
+    def render(file: str, extra: dict) -> str:
+        code = (HERE / file).read_text().replace("# __MODELS__", models)
+        subs = {"__ENGINE_URL__": engine, "__WEB_URL__": web, "__AGENT_TOKEN__": token, "__COORDINATOR__": addrs["recoup"],
+                "__FLIGHT_AGENT__": addrs["flight"], "__LETTER_AGENT__": addrs["letter"], "__FOLLOWUP_AGENT__": addrs["followup"], **extra}
+        for k, v in subs.items():
+            code = code.replace(k, v)
+        return code
 
-    requests.post(f"{API}/{address}/stop", headers=h, timeout=30)
-    r = requests.put(f"{API}/{address}/code", headers=h, json={"code": json.dumps(files)}, timeout=30)
-    print("code", r.status_code, r.text[:200])
-    r.raise_for_status()
+    for role, prof in HELPER_PROFILES.items():
+        code = render(prof["file"], {"__HELPER_TITLE__": prof["title"], "__HELPER_KIND__": prof["kind"]})
+        push(h, addrs[role], code, prof["name"], prof["readme"], prof["short"])
 
-    r = requests.put(
-        f"{API}/{address}",
-        headers=h,
-        json={
-            "name": "Recoup",
-            "readme": README + f"\n\nWeb app: {web}\n\nKeywords: {KEYWORDS}",
-            "short_description": "Gets your money back: delayed-flight compensation worldwide (EU261, UK261, Canada, US, Montreal Convention), unpaid invoices, freelance payments, online orders, food delivery and subscription or dating-app refunds.",
-        },
-        timeout=30,
+    push(
+        h,
+        addrs["recoup"],
+        render("agent.py", {}),
+        "Recoup",
+        README + f"\n\nWeb app: {web}\n\nKeywords: {KEYWORDS}",
+        "Gets your money back: delayed-flight compensation worldwide (EU261, UK261, Canada, US, Montreal Convention), unpaid invoices, freelance payments, online orders, food delivery and subscription or dating-app refunds.",
     )
-    print("profile", r.status_code, r.text[:200])
-
-    r = requests.post(f"{API}/{address}/start", headers=h, timeout=60)
-    print("start", r.status_code, r.text[:200])
-    if r.status_code >= 400:
-        sys.exit(1)
-    print("address", address)
+    print(json.dumps(addrs, indent=2))
 
 
 if __name__ == "__main__":

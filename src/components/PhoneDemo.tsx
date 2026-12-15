@@ -252,7 +252,7 @@ function ScreenChrome() {
 
 function IPhone({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative">
+    <div className="keep-light relative">
       <span className="absolute top-[118px] -left-[3px] h-[30px] w-[4px] rounded-l-md bg-gradient-to-b from-[#c9c9cc] to-[#9d9da2]" />
       <span className="absolute top-[170px] -left-[3px] h-[56px] w-[4px] rounded-l-md bg-gradient-to-b from-[#c9c9cc] to-[#9d9da2]" />
       <span className="absolute top-[236px] -left-[3px] h-[56px] w-[4px] rounded-l-md bg-gradient-to-b from-[#c9c9cc] to-[#9d9da2]" />

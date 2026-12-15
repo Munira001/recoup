@@ -5,6 +5,8 @@ Speaks the Agent Chat Protocol, forwards each turn to the Recoup claim engine
 """
 
 import json
+import re
+import time
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -28,8 +30,17 @@ from uagents_core.contrib.protocols.payment import (
     payment_protocol_spec,
 )
 
+# __MODELS__
+
 ENGINE_URL = "__ENGINE_URL__"
 WEB_URL = "__WEB_URL__"
+AGENT_TOKEN = "__AGENT_TOKEN__"
+FLIGHT_AGENT = "__FLIGHT_AGENT__"
+LETTER_AGENT = "__LETTER_AGENT__"
+FOLLOWUP_AGENT = "__FOLLOWUP_AGENT__"
+HELPERS = {FLIGHT_AGENT: "Flight Check", LETTER_AGENT: "Letter Writer"}
+HELPER_TIMEOUT = 12
+FOLLOW_UP_DAYS = (14, 28)
 CARD_PROTOCOL_VERSION = "1"
 MAX_LETTER_CHARS = 2400
 
@@ -161,20 +172,78 @@ async def handle_message(ctx: Context, sender: str, msg: ChatMessage):
 
     session = _load(ctx, sender)
     message = _normalize(text)
+    card = (session.get("state") or {}).get("card") or {}
+
+    if re.search(r"\bdemo (reminder|follow[- ]?up)\b", text.lower()):
+        if card.get("status") == "filed":
+            await _track(ctx, sender, card, [30])
+            await ctx.send(sender, _reply(f"Done. Recoup's Follow-up agent will check on your {card.get('recipient') or 'claim'} claim in 30 seconds, the same way it does on day 14 and day 28.", None))
+        else:
+            await ctx.send(sender, _reply("File a claim first, then say “demo reminder” and the Follow-up agent will check on it in 30 seconds.", None))
+        return
+
+    helper = _route(message, session)
+    if helper:
+        _set_pending(ctx, sender, {"text": text, "message": message, "helper": helper, "at": time.time()})
+        await ctx.send(helper, Task(user=sender, message=message, history=session.get("history", [])[-8:], state=session.get("state")))
+        ctx.logger.info(f"delegated to {HELPERS[helper]} agent")
+        return
+
+    data = _engine(ctx, sender, message, session)
+    if data is None:
+        await ctx.send(sender, _reply("Recoup is having trouble reaching its claim engine. Please try again in a moment.", None))
+        return
+    await _finish(ctx, sender, text, session, data, None)
+
+
+def _pending(ctx: Context) -> dict:
+    raw = ctx.storage.get("pending")
+    return json.loads(raw) if isinstance(raw, str) and raw else {}
+
+
+def _set_pending(ctx: Context, user: str, value: dict | None) -> None:
+    pending = _pending(ctx)
+    if value:
+        pending[user] = value
+    else:
+        pending.pop(user, None)
+    ctx.storage.set("pending", json.dumps(pending))
+
+
+def _route(message: str, session: dict) -> str | None:
+    state = session.get("state") or {}
+    card = state.get("card") or {}
+    low = message.lower()
+    try:
+        action = json.loads(message).get("action") if message.startswith("{") else None
+    except (json.JSONDecodeError, AttributeError):
+        action = None
+    if action == "draft_letter" or (not action and card.get("status") == "eligible" and re.search(r"\b(draft|write)\b.*\b(letter|claim)\b|^(yes|yes please)$", low)):
+        return LETTER_AGENT
+    if action or card:
+        return None
+    if state.get("type") == "flight" or re.search(r"\b(flight|airline|airways|delayed|cancell?ed flight|boarding)\b|\b[a-z]{2}\s?\d{2,4}\b", low):
+        return FLIGHT_AGENT
+    return None
+
+
+def _engine(ctx: Context, sender: str, message: str, session: dict) -> dict | None:
     try:
         res = requests.post(
             f"{ENGINE_URL}/api/engine",
             json={"message": message, "history": session.get("history", [])[-8:], "state": session.get("state")},
-            headers={"x-recoup-source": "agent"},
+            headers={"x-recoup-source": "agent", "x-recoup-sender": sender, "x-recoup-agent-token": AGENT_TOKEN},
             timeout=40,
         )
         res.raise_for_status()
-        data = res.json()
+        return res.json()
     except Exception as exc:  # noqa: BLE001
         ctx.logger.error(f"engine error: {exc}")
-        await ctx.send(sender, _reply("Recoup is having trouble reaching its claim engine. Please try again in a moment.", None))
-        return
+        return None
 
+
+async def _finish(ctx: Context, sender: str, text: str, session: dict, data: dict, helper: str | None) -> None:
+    before = ((session.get("state") or {}).get("card") or {}).get("status")
     history = session.get("history", []) + [
         {"role": "user", "content": text},
         {"role": "assistant", "content": data.get("reply", "")},
@@ -184,11 +253,73 @@ async def handle_message(ctx: Context, sender: str, msg: ChatMessage):
     reply = data.get("reply", "")
     if data.get("suggestions") and not data.get("card"):
         reply += "\n\nFor example: " + " · ".join(f"“{s}”" for s in data["suggestions"][:3])
+    card = data.get("card") or {}
+    if helper:
+        reply += f"\n\n_Handled by Recoup's {helper} agent._"
+    if card.get("status") == "filed" and before != "filed":
+        await _track(ctx, sender, card, [d * 86400 for d in FOLLOW_UP_DAYS])
+        reply += "\n\n_Recoup's Follow-up agent will check in with you here on day 14 and day 28._"
+    elif card.get("status") == "paid" and before != "paid" and card.get("claimId"):
+        await ctx.send(FOLLOWUP_AGENT, StopTracking(user=sender, claim_id=card["claimId"]))
     await ctx.send(sender, _reply(reply, data.get("card")))
 
-    card = data.get("card") or {}
     if card.get("status") == "paid" and card.get("amountUsd"):
         await _request_fee(ctx, sender, card)
+
+
+async def _track(ctx: Context, sender: str, card: dict, due: list[int]) -> None:
+    await ctx.send(
+        FOLLOWUP_AGENT,
+        TrackClaim(user=sender, claim_id=card.get("claimId", ""), company=card.get("recipient") or "The company", title=card.get("title", "claim"), due_in_seconds=due),
+    )
+
+
+@agent.on_message(model=TaskResult)
+async def handle_result(ctx: Context, sender: str, msg: TaskResult):
+    if sender not in HELPERS:
+        return
+    pending = _pending(ctx).get(msg.user)
+    if not pending:
+        return
+    _set_pending(ctx, msg.user, None)
+    session = _load(ctx, msg.user)
+    data = msg.data
+    if data is None:
+        data = _engine(ctx, msg.user, pending["message"], session)
+        if data is None:
+            await ctx.send(msg.user, _reply("Recoup is having trouble reaching its claim engine. Please try again in a moment.", None))
+            return
+    await _finish(ctx, msg.user, pending["text"], session, data, HELPERS[sender] if msg.data else None)
+
+
+@agent.on_interval(period=3.0)
+async def rescue_stalled(ctx: Context):
+    for user, pending in _pending(ctx).items():
+        if time.time() - pending["at"] < HELPER_TIMEOUT:
+            continue
+        _set_pending(ctx, user, None)
+        ctx.logger.warning(f"{HELPERS.get(pending['helper'])} agent timed out, answering directly")
+        session = _load(ctx, user)
+        data = _engine(ctx, user, pending["message"], session)
+        if data:
+            await _finish(ctx, user, pending["text"], session, data, None)
+
+
+@agent.on_message(model=FollowUpDue)
+async def handle_follow_up(ctx: Context, sender: str, msg: FollowUpDue):
+    if sender != FOLLOWUP_AGENT:
+        return
+    card = ((_load(ctx, msg.user).get("state") or {}).get("card") or {})
+    if card.get("claimId") != msg.claim_id or card.get("status") != "filed":
+        return
+    when = f"day {msg.days}" if msg.days >= 7 else "a check-in"
+    text = (
+        f"Follow-up ({when}): has {msg.company} paid your claim yet ({msg.title})?\n\n"
+        "If they refused or haven't replied, tap below and Recoup writes the next step: a regulator complaint, card dispute or final demand."
+        "\n\n_Sent by Recoup's Follow-up agent._"
+    )
+    await ctx.send(msg.user, _reply(text, card))
+    ctx.logger.info(f"follow-up sent for {msg.claim_id}")
 
 
 def _fet_usd() -> float | None:

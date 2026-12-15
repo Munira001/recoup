@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import AccountLink from "@/components/AccountLink";
 import BrandLogo, { logoFor } from "@/components/BrandLogo";
 import ClaimCardView from "@/components/ClaimCardView";
+import ThemeToggle from "@/components/ThemeToggle";
 import { Logo, Mark } from "@/components/Nav";
 import { saveClaim } from "@/components/claimsStore";
 import { authHeaders } from "@/lib/supabaseBrowser";
@@ -132,6 +133,7 @@ export default function ChatClient() {
           >
             New claim
           </button>
+          <ThemeToggle />
         </div>
       </header>
 
@@ -173,7 +175,7 @@ export default function ChatClient() {
             <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
               {suggestions.map((s) => (
                 <button key={s} onClick={() => send(s)} className="flex shrink-0 items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-black/70 shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_4px_12px_-6px_rgba(0,0,0,0.15)] hover:text-emerald">
-                  {logoFor(s) && <BrandLogo name={s} className="h-4 w-4" />}
+                  {logoFor(s) && <span className="grid place-items-center dark:rounded-full dark:bg-[#fff] dark:p-[3px]"><BrandLogo name={s} className="h-4 w-4" /></span>}
                   {s}
                 </button>
               ))}

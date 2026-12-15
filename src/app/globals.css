@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #eef1ec;
   --sheet: #ffffff;
@@ -7,6 +9,51 @@
   --emerald: #0f5132;
   --mint: #3ddc97;
   --stone: #eef1ec;
+  --ink: #1a1a1a;
+  --paper: #fafaf7;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0a0f0c;
+  --sheet: #111813;
+  --foreground: #e9efea;
+  --emerald: #3ddc97;
+  --stone: #0a0f0c;
+  --ink: #eef3ef;
+  --paper: #0a0f0c;
+  --color-white: #111813;
+  --color-black: #f1f5f2;
+}
+
+.dark .bg-\[\#f4f4f1\], .dark .bg-\[\#f2f3f1\], .dark .bg-\[\#f6f7f5\] { background-color: #18211c; }
+.dark .text-\[\#dfe6dd\] { color: #17201b; }
+.dark img, .dark video { color-scheme: light; }
+
+.keep-light {
+  color-scheme: light;
+  --color-white: #fff;
+  --color-black: #000;
+  --ink: #1a1a1a;
+  --paper: #fafaf7;
+  --emerald: #0f5132;
+}
+
+.theme-switch {
+  background: linear-gradient(180deg, #dfe5e0, #eef2ef);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.theme-knob {
+  background: linear-gradient(180deg, #ffffff, #f3f5f3);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+.dark .theme-switch {
+  background: linear-gradient(180deg, #0f5132, #1b7a50);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 14px -2px rgba(61, 220, 151, 0.45);
+}
+.dark .theme-knob {
+  transform: translateX(20px);
+  background: linear-gradient(180deg, #ffffff, #d9f7e9);
 }
 
 @theme inline {
@@ -14,8 +61,8 @@
   --color-foreground: var(--foreground);
   --color-emerald: var(--emerald);
   --color-mint: var(--mint);
-  --color-ink: #1a1a1a;
-  --color-paper: #fafaf7;
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
   --color-sheet: var(--sheet);
   --color-stone: var(--stone);
   --font-sans: var(--font-inter);
