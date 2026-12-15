@@ -149,7 +149,7 @@ function Category({ n, title, line, icon: Icon, example, brands }: { n: number; 
   return (
     <Link
       href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription", "My online order never arrived"][n])}`}
-      className="group flex flex-col rounded-3xl border border-black/[0.07] bg-white p-6 transition hover:border-emerald/30 hover:shadow-[0_24px_60px_-36px_rgba(15,81,50,0.35)]"
+      className="group flex min-w-0 flex-col rounded-3xl border border-black/[0.07] bg-white p-6 transition hover:border-emerald/30 hover:shadow-[0_24px_60px_-36px_rgba(15,81,50,0.35)]"
     >
       <span className="grid h-10 w-10 place-items-center rounded-xl bg-mint/20 text-emerald">
         <Icon size={18} strokeWidth={1.8} />
