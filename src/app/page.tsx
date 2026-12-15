@@ -6,6 +6,7 @@ import Nav from "@/components/Nav";
 import BrandLogo from "@/components/BrandLogo";
 import PhoneDemo from "@/components/PhoneDemo";
 import StatsStrip from "@/components/StatsStrip";
+import AgentTeam from "@/components/AgentTeam";
 
 const FAQ: [string, string][] = [
   ["Is it really free to check?", "Yes. Checking a claim, seeing the amount and getting the drafted letter costs nothing. Recoup only charges 20% of what you actually recover."],
@@ -127,6 +128,8 @@ export default function Home() {
             </p>
           </div>
         </section>
+
+        <AgentTeam />
 
         <article id="introducing" className="mx-auto max-w-[560px] scroll-mt-20 px-6 pt-10 pb-24 text-[16px] leading-[1.65] text-black/80">
           <StatsStrip />
