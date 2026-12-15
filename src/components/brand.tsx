@@ -24,7 +24,6 @@ export function Logo({ className = "" }: { className?: string }) {
 export const MENU_LINKS: [string, string][] = [
   ["Introducing Recoup", "/#introducing"],
   ["Check what you're owed", "/chat"],
-  ["Agent team", "/#agents"],
   ["My claims", "/dashboard"],
   ["Pricing", "/#pricing"],
   ["Questions", "/#faq"],
