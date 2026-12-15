@@ -81,8 +81,8 @@ export default function Nav() {
             </div>
           </div>
         </nav>
-        <div className="flex items-center gap-4">
-          <Link href="/signin" className="inline-flex items-center gap-1.5 rounded-full bg-ink py-2 pr-4 pl-3 text-[13px] font-medium text-white transition hover:bg-emerald">
+        <div className="flex items-center gap-2.5 md:gap-4">
+          <Link href="/signin" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ink py-2 pr-4 pl-3 text-[13px] font-medium text-white transition hover:bg-emerald">
             <Mark size={14} className="text-white" />
             Launch app
           </Link>
