@@ -134,7 +134,7 @@ export default function ChatClient() {
 
   return (
     <div className="flex h-dvh flex-col bg-white">
-      <header className="flex h-16 shrink-0 items-center justify-between px-5">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-4 px-4 sm:px-5">
         <Logo />
         <div className="flex items-center gap-3 text-sm whitespace-nowrap sm:gap-4">
           <Link href="/dashboard" className="text-black/60 hover:text-black">My claims</Link>

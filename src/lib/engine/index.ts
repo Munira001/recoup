@@ -108,6 +108,13 @@ function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null
       for (const k of ["lookedUp", "verified", "conflict", "liveDelayMinutes", "scheduledArrival", "actualArrival"]) delete f[k];
     }
     set("date", date);
+    if (date) {
+      if (/\b20\d{2}\b|\b(yesterday|today)\b/i.test(text)) delete f.dateAssumed;
+      else f.dateAssumed = "true";
+    }
+    if (/\bwrong date\b/i.test(text) && f.conflict !== "pending") {
+      for (const k of ["date", "dateAssumed", "lookedUp", "verified", "conflict", "liveDelayMinutes", "scheduledArrival", "actualArrival"]) delete f[k];
+    }
     const route = parseRoute(text);
     set("from", route.from ?? findAirport(llm?.from ?? undefined)?.iata);
     set("to", route.to ?? findAirport(llm?.to ?? undefined)?.iata);
@@ -236,7 +243,7 @@ function duration(min: number): string {
 async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "state">> {
   const f = state.fields;
   if (!f.flightNumber || !f.date) {
-    const need = [!f.flightNumber && "the flight number (e.g. FR1234)", !f.date && "the date you flew"].filter(Boolean).join(" and ");
+    const need = [!f.flightNumber && "the flight number (e.g. FR1234)", !f.date && "the date you flew, with the year"].filter(Boolean).join(" and ");
     return { reply: `Let's check your flight. What's ${need}?`, card: null, suggestions: ["FR1234 on 2026-11-03", "BA117 yesterday"] };
   }
 
@@ -339,6 +346,8 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
   ];
 
   f.regime = a.regime ?? "";
+  const dateNote = f.dateAssumed ? ` I read the date as ${niceDate(f.date)}. If it was a different year, tap Wrong date.` : "";
+  const withDateCheck = (s: string[]) => (f.dateAssumed ? [...s, "Wrong date"] : s);
   if (!a.eligible) {
     const c = card(state, "flight", "not_eligible", {
       title: "Not eligible for compensation",
@@ -346,7 +355,7 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
       legalBasis: a.legalBasis || null,
       evidence,
     });
-    return { reply: a.reason, card: c, suggestions: START_SUGGESTIONS.slice(1) };
+    return { reply: a.reason + dateNote, card: c, suggestions: withDateCheck(START_SUGGESTIONS.slice(1)) };
   }
 
   const recipient = `${f.airline ?? "Airline"} customer relations`;
@@ -361,9 +370,9 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
       recipient,
     });
     return {
-      reply: `${f.flightNumber} qualifies under ${a.law}. ${a.reason}${a.deadline ? ` Claim by ${a.deadline}.` : ""} Want me to draft the claim letter?`,
+      reply: `${f.flightNumber} qualifies under ${a.law}. ${a.reason}${a.deadline ? ` Claim by ${a.deadline}.` : ""}${dateNote} Want me to draft the claim letter?`,
       card: c,
-      suggestions: ["Draft my claim letter"],
+      suggestions: withDateCheck(["Draft my claim letter"]),
     };
   }
 
@@ -381,9 +390,9 @@ async function handleFlight(state: EngineState): Promise<Omit<EngineResponse, "s
   f.amount = String(a.amount);
   f.currency = a.currency!;
   return {
-    reply: `Good news: ${f.flightNumber} qualifies. You're owed about ${usd(a.amountUsd!)} (${local} under ${a.law}).${a.deadline ? ` You have until ${a.deadline} to claim.` : ""}${source === "your delay" ? " Live data didn't show this delay, so keep proof like a delay email or boarding pass." : ""} Want me to draft the claim letter?`,
+    reply: `Good news: ${f.flightNumber} qualifies. You're owed about ${usd(a.amountUsd!)} (${local} under ${a.law}).${a.deadline ? ` You have until ${a.deadline} to claim.` : ""}${source === "your delay" ? " Live data didn't show this delay, so keep proof like a delay email or boarding pass." : ""}${dateNote} Want me to draft the claim letter?`,
     card: c,
-    suggestions: ["Draft my claim letter"],
+    suggestions: withDateCheck(["Draft my claim letter"]),
   };
 }
 

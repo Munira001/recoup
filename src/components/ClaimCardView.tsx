@@ -158,7 +158,7 @@ export default function ClaimCardView({
                   <dt className="shrink-0 text-[13px] text-black/45">{e.label}</dt>
                   <dd className="flex min-w-0 items-center justify-end gap-2 text-right text-[13px] font-medium text-ink">
                     {brand && <BrandLogo name={logoFor(brand) ? brand : card.recipient ?? brand} className="keep-light h-3.5 w-3.5 shrink-0 self-center" />}
-                    <span className="min-w-0">{e.value}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{e.value}</span>
                   </dd>
                 </div>
               );

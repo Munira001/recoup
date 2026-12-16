@@ -19,8 +19,8 @@ export function parseDate(text: string, today = new Date()): string | undefined 
   }
   if (/\btoday\b/.test(t)) return today.toISOString().slice(0, 10);
   const mon = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
-  const a = t.match(new RegExp(`\\b${mon}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(20\\d{2}))?`));
-  const b = t.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${mon}(?:,?\\s+(20\\d{2}))?`));
+  const a = t.match(new RegExp(`\\b${mon}\\s+(\\d{1,2})(?!\\d)(?:st|nd|rd|th)?(?:,?\\s+(20\\d{2}))?`));
+  const b = t.match(new RegExp(`\\b(\\d{1,2})(?!\\d)(?:st|nd|rd|th)?\\s+(?:of\\s+)?${mon}(?:,?\\s+(20\\d{2}))?`));
   let m: number | undefined, d: number | undefined, y: number | undefined;
   if (a) { m = MONTHS.indexOf(a[1]); d = +a[2]; y = a[3] ? +a[3] : undefined; }
   else if (b) { m = MONTHS.indexOf(b[2]); d = +b[1]; y = b[3] ? +b[3] : undefined; }
