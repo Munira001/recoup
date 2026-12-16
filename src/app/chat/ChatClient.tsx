@@ -137,6 +137,7 @@ export default function ChatClient() {
         <Logo />
         <div className="flex items-center gap-3 text-sm whitespace-nowrap sm:gap-4">
           <Link href="/dashboard" className="text-black/60 hover:text-black">My claims</Link>
+          <a href="/tracker" className="hidden text-black/60 hover:text-black sm:inline">Tracker</a>
           <AccountLink className="text-black/60 hover:text-black" />
           <button
             onClick={() => { setMsgs([]); setState(undefined); setSuggestions(STARTERS); }}

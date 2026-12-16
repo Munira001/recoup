@@ -26,6 +26,7 @@ const HOW_LINKS: [string, string, string][] = [
 const APP_LINKS: [string, string, string][] = [
   ["New claim", "Check what you're owed in 30 seconds", "/chat"],
   ["My claims", "Track every claim until you're paid", "/dashboard"],
+  ["Tracker", "Deadlines, reminders and payouts in one place", "/tracker"],
 ];
 
 const panel = "rounded-2xl bg-white p-2 shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_20px_40px_-16px_rgba(0,0,0,0.2)]";

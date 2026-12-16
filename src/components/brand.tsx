@@ -25,6 +25,7 @@ export const MENU_LINKS: [string, string][] = [
   ["What it recovers", "/#introducing"],
   ["Check what you're owed", "/chat"],
   ["My claims", "/dashboard"],
+  ["Tracker", "/tracker"],
   ["Pricing", "/#pricing"],
   ["Questions", "/#faq"],
   ["Open in ASI:One", ASI_ONE_URL],
