@@ -13,6 +13,7 @@ const TYPE_META = {
   order: { label: "Order refund", found: "Refund details" },
   food: { label: "Food order refund", found: "Refund details" },
   freelance: { label: "Freelance payment", found: "Payment details" },
+  accommodation: { label: "Accommodation refund", found: "Refund details" },
 } as const;
 
 function downloadPack(card: ClaimCard) {
@@ -151,7 +152,7 @@ export default function ClaimCardView({
           <h4 className="text-[11.5px] font-medium text-black/45">{meta.found}</h4>
           <dl className="mt-1">
             {card.evidence.map((e) => {
-              const brand = /^(flight|merchant)$/i.test(e.label) ? (logoFor(e.value, card.recipient) ? e.value.split(" · ").at(-1)! : e.label === "Merchant" ? e.value : null) : null;
+              const brand = /^(flight|merchant|store|platform|restaurant \/ app|hotel \/ booking site)$/i.test(e.label) ? (logoFor(e.value, card.recipient) ? e.value.split(" · ").at(-1)! : e.label !== "Flight" ? e.value : null) : null;
               return (
                 <div key={e.label + e.value} className="flex items-baseline justify-between gap-6 border-b border-black/[0.05] py-2.5 last:border-0">
                   <dt className="shrink-0 text-[13px] text-black/45">{e.label}</dt>

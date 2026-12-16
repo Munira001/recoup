@@ -1,4 +1,4 @@
-export type Category = "subscription" | "order" | "food" | "freelance";
+export type Category = "subscription" | "order" | "food" | "freelance" | "accommodation";
 
 export interface Merchant {
   id: string;
@@ -69,6 +69,16 @@ export const MERCHANTS: Merchant[] = [
   { id: "zomato", category: "food", name: "Zomato", aliases: ["zomato"], policy: "Zomato refunds missing or wrong items and undelivered orders reported in the app.", channel: "Zomato app → Orders → Help", odds: "medium", tip: "Use in-app chat right after delivery, with photos.", cancel: "Zomato app → the order → Help → Cancel" },
   { id: "talabat", category: "food", name: "talabat", aliases: ["talabat"], policy: "talabat refunds missing or wrong items and undelivered orders reported in the app.", channel: "talabat app → Orders → Get help", odds: "medium", tip: "Report it in the app right after delivery, with photos.", cancel: "talabat app → the order → Get help" },
 
+  { id: "airbnb", category: "accommodation", name: "Airbnb", aliases: ["airbnb", "air bnb"], policy: "Under AirCover for guests, if the host cancels, you can't get in, or the place is significantly different from the listing, Airbnb finds you a similar or better place or refunds you in full or in part. Report the problem to Airbnb within 72 hours of discovering it.", channel: "airbnb.com/help → the reservation → Get help, or Airbnb app → Trips → the reservation → Get help", odds: "high", tip: "Message the host in the Airbnb app first, take photos or videos, and report it to Airbnb within 72 hours.", cancel: "Airbnb app → Trips → the reservation → Change or cancel" },
+  { id: "booking_com", category: "accommodation", name: "Booking.com", aliases: ["booking.com", "booking dot com", "bookingcom"], policy: "Refunds follow the cancellation policy shown on your booking: free-cancellation bookings cancelled before the deadline must be refunded in full. If the property cancels, overbooks or can't honour your reservation, Booking.com customer service can rebook you and you're entitled to your money back for what you didn't get.", channel: "booking.com → Bookings → the booking → Help, or the Booking.com app → Bookings → Help", odds: "medium", tip: "Quote the confirmation number and PIN, and screenshot the cancellation policy and any message from the property.", cancel: "booking.com → Bookings → the booking → Cancel booking" },
+  { id: "expedia", category: "accommodation", name: "Expedia", aliases: ["expedia"], policy: "Refunds follow the rate you booked: refundable bookings cancelled before the deadline are refunded in full. If the property cancels or can't honour the booking, Expedia should rebook you or refund what you paid.", channel: "expedia.com → Trips → the booking → Help, or the Expedia app → Trips", odds: "medium", tip: "Give the itinerary number and screenshot the cancellation terms you booked under.", cancel: "expedia.com → Trips → the booking → Cancel" },
+  { id: "hotels_com", category: "accommodation", name: "Hotels.com", aliases: ["hotels.com", "hotels dot com"], policy: "Refunds follow the rate you booked: refundable bookings cancelled before the deadline are refunded in full. If the hotel cancels or can't honour the booking, Hotels.com should rebook you or refund what you paid.", channel: "hotels.com → Trips → the booking → Help", odds: "medium", tip: "Give the confirmation number and screenshot the cancellation terms.", cancel: "hotels.com → Trips → the booking → Cancel" },
+  { id: "agoda", category: "accommodation", name: "Agoda", aliases: ["agoda"], policy: "Refunds follow the cancellation policy shown on your booking. If the property cancels, is closed or overbooked, Agoda should rebook you or refund you in full.", channel: "agoda.com → My bookings → the booking → Help", odds: "medium", tip: "Give the booking ID and screenshot the cancellation policy.", cancel: "agoda.com → My bookings → the booking → Cancel" },
+  { id: "vrbo", category: "accommodation", name: "Vrbo", aliases: ["vrbo"], policy: "Vrbo's Book with Confidence Guarantee covers you if the host cancels, you can't get in, or the property is significantly misrepresented. Report it to Vrbo as soon as you find the problem.", channel: "vrbo.com → Trips → the booking → Help", odds: "medium", tip: "Contact Vrbo right away with photos, before you leave the property if you can.", cancel: "vrbo.com → Trips → the booking → Cancel" },
+  { id: "trip_com", category: "accommodation", name: "Trip.com", aliases: ["trip.com", "trip dot com"], policy: "Refunds follow the cancellation policy shown on your booking. If the hotel cancels or can't honour the booking, Trip.com should rebook you or refund you in full.", channel: "trip.com → My bookings → the booking → Help", odds: "medium", tip: "Give the booking number and screenshot the cancellation policy.", cancel: "trip.com → My bookings → the booking → Cancel" },
+  { id: "marriott", category: "accommodation", name: "Marriott", aliases: ["marriott", "sheraton", "westin", "ritz-carlton", "ritz carlton", "courtyard by marriott"], policy: "Refundable rates cancelled before the hotel's deadline must be refunded in full. If the hotel can't honour a confirmed reservation, ask it to pay for a comparable room nearby and refund the night.", channel: "marriott.com → My Trips → the stay, or Marriott customer care", odds: "medium", tip: "Raise it with the front desk manager in writing first, and keep your confirmation and folio.", cancel: "marriott.com → My Trips → the stay → Cancel" },
+  { id: "hilton", category: "accommodation", name: "Hilton", aliases: ["hilton", "hampton inn", "doubletree", "waldorf astoria"], policy: "Refundable rates cancelled before the hotel's deadline must be refunded in full. If the hotel can't honour a confirmed reservation, ask it to pay for a comparable room nearby and refund the night.", channel: "hilton.com → Stays → the reservation, or Hilton customer care", odds: "medium", tip: "Raise it with the front desk manager in writing first, and keep your confirmation and folio.", cancel: "hilton.com → Stays → the reservation → Cancel" },
+
   { id: "upwork", category: "freelance", name: "Upwork", aliases: ["upwork"], policy: "On fixed-price contracts the client funds escrow first, and a submitted milestone is released automatically after 14 days unless the client disputes it. Hourly contracts get Payment Protection for time logged in the Upwork desktop app. Disputes go to Upwork mediation.", channel: "upwork.com → the contract → Request payment, or open a dispute with Upwork Support", odds: "high", tip: "Keep all messages, files and payments on Upwork. Off-platform payments aren't protected.", cancel: "upwork.com → the contract → End contract" },
   { id: "fiverr", category: "freelance", name: "Fiverr", aliases: ["fiverr"], policy: "Fiverr collects payment up front. An order completes automatically 3 days after you deliver unless the buyer asks for a revision, and the Resolution Center handles disputes.", channel: "fiverr.com → the order → Resolution Center, or Fiverr Customer Support", odds: "high", tip: "Deliver through the order page so the 3-day auto-complete starts.", cancel: "fiverr.com → the order → Resolution Center" },
   { id: "freelancer_com", category: "freelance", name: "Freelancer.com", aliases: ["freelancer.com", "freelancer com"], policy: "Freelancer.com Milestone Payments hold the client's money until it's released, and its Dispute Resolution Service decides contested milestones.", channel: "freelancer.com → the project → Milestones → Dispute", odds: "medium", tip: "Ask the client to create a milestone before you start work.", cancel: "freelancer.com → the project → End project" },
@@ -76,14 +86,15 @@ export const MERCHANTS: Merchant[] = [
   { id: "toptal", category: "freelance", name: "Toptal", aliases: ["toptal"], policy: "Toptal bills the client and pays you on its own schedule, so late payments go to Toptal's talent support rather than the client.", channel: "Toptal talent portal → Support", odds: "medium", tip: "Give the invoice period and hours approved.", cancel: "Toptal talent portal → Support" },
 ];
 
-const STOPWORDS = new Set(["i", "they", "it", "my", "the", "a", "an", "this", "that", "subscription", "monthly", "annual", "yearly", "streaming", "app", "membership", "company", "someone", "he", "she", "we", "you", "was", "restaurant", "store", "shop", "seller", "online", "order", "package", "food"]);
+const STOPWORDS = new Set(["i", "they", "it", "my", "the", "a", "an", "this", "that", "subscription", "monthly", "annual", "yearly", "streaming", "app", "membership", "company", "someone", "he", "she", "we", "you", "was", "restaurant", "store", "shop", "seller", "online", "order", "package", "food", "hotel", "booking", "reservation", "room", "stay", "host", "property", "apartment", "charged", "billed", "refused", "cancelled", "canceled", "overbooked", "never", "didn't", "won't", "wouldn't", "is", "has", "had"]);
 
 export function extractMerchantName(text: string): string | undefined {
   const name = "([A-Za-z0-9][\\w+&.'-]*(?:\\s+[A-Z0-9][\\w+&.'-]*){0,2})";
   const patterns = [
     new RegExp(`\\b(?:charged|billed) by\\s+${name}`),
-    new RegExp(`\\bmy\\s+${name}\\s+(?:subscription|membership|plan|account|renewal|order|package|parcel|delivery)`, "i"),
+    new RegExp(`\\bmy\\s+${name}\\s+(?:subscription|membership|plan|account|renewal|order|package|parcel|delivery|booking|reservation|stay)`, "i"),
     new RegExp(`\\b(?:ordered|bought|purchased|order|package|parcel|delivery|item|meal|food)\\s+(?:\\w+\\s+){0,4}?from\\s+${name}`),
+    new RegExp(`\\b(?:booked|stayed|stay|reservation|booking|room)\\s+(?:\\w+\\s+){0,4}?(?:on|with|at|through|via)\\s+${name}`),
     new RegExp(`\\b(?:cancel|unsubscribe from)\\s+(?:my\\s+)?${name}`, "i"),
     new RegExp(`^${name}\\s+(?:charged|billed|renewed|took|overcharged|never|didn't|didnt|won't|sent)`),
   ];
@@ -116,6 +127,13 @@ const GENERIC: Record<Category, (n: string) => Omit<Merchant, "id" | "name" | "a
     tip: "Report it the same day with photos and the receipt, and say exactly what was wrong.",
     cancel: `${n} → the order → Help`,
   }),
+  accommodation: (n) => ({
+    policy: "Hotels and rental hosts must refund refundable bookings cancelled in time, nights they cancel or can't provide, and charges you didn't agree to. Accommodation is a service, so consumer law lets you ask for a refund or price reduction when it isn't as described (in the UK, the Consumer Rights Act 2015). If they refuse, your card issuer can reverse the charge as services not provided.",
+    channel: `${n}'s reservations or guest services team (email, so it's in writing)`,
+    odds: "medium",
+    tip: "Keep the confirmation, the cancellation policy you booked under, and photos of any problem.",
+    cancel: `${n} → your reservation → Cancel, or email the hotel and keep the reply`,
+  }),
   freelance: (n) => ({
     policy: "Freelance platforms protect payments made through them: use the platform's payment request and dispute process first. If the client still won't pay, send a formal demand.",
     channel: `${n} → the contract → Request payment or Dispute`,
@@ -133,7 +151,10 @@ export function categoryOf(m?: Merchant): Category {
   return m?.category ?? "subscription";
 }
 
+export const ACCOMMODATION_RE = /\b(hotels?|hostels?|motels?|resorts?|accommodation|lodging|guest ?house|b&b|bed and breakfast|airbnb|vrbo|holiday (?:rental|let|home)|vacation rental|check-?in|checked in|overbooked|stayed at|stay at|my stay|nights?)\b/i;
+
 export function categoryFromText(text: string): Category | undefined {
+  if (ACCOMMODATION_RE.test(text) && !/\b(flight|airline|plane)\b/i.test(text)) return "accommodation";
   if (/\b(restaurant|food|meal|takeaway|takeout|pizza|burger|cafe|café|delivery app|rider|courier brought)\b/i.test(text)) return "food";
   if (/\b(order|ordered|package|parcel|item|items|delivered|delivery|arrived|damaged|broken|defective|faulty|wrong (?:item|size|colou?r)|not as described|seller|bought|purchased|return(?:ed)?)\b/i.test(text)) return "order";
 }

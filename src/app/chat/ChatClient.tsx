@@ -25,6 +25,7 @@ const STARTERS = [
   "Adobe charged me $59.99 after I cancelled",
   "My Jumia order of ₦45,000 never arrived",
   "My Upwork client hasn't released $600 for a finished milestone",
+  "My Airbnb host cancelled my €420 stay the day before check-in",
 ];
 
 async function shrink(file: File): Promise<File> {

@@ -1,4 +1,12 @@
 const LOGOS: [RegExp, string][] = [
+  [/airbnb/i, "airbnb"],
+  [/booking\.com|bookingcom/i, "bookingcom"],
+  [/hotels\.com/i, "hotelscom"],
+  [/expedia/i, "expedia"],
+  [/marriott/i, "marriott"],
+  [/hilton/i, "hilton"],
+  [/trip\.com/i, "tripcom"],
+  [/trivago/i, "trivago"],
   [/ebay/i, "ebay"],
   [/etsy/i, "etsy"],
   [/aliexpress|ali express/i, "aliexpress"],

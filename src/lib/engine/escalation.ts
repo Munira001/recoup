@@ -138,9 +138,9 @@ Hello,
 
 I'm disputing a charge of ${amount} from ${merchant}${f.chargeDate ? ` dated ${f.chargeDate}` : ""} on my card ending [last 4 digits].
 
-Reason: ${f.reason || (cat === "subscription" ? "the subscription renewed without my authorization and I have not used it since" : "the goods were not received or not as described")}. I asked ${merchant} for a refund${sent} and ${f.escalationReason === "refused" ? "they refused" : "they have not responded within 14 days"}.
+Reason: ${f.reason || (cat === "subscription" ? "the subscription renewed without my authorization and I have not used it since" : cat === "accommodation" ? "the accommodation was not provided as booked" : "the goods were not received or not as described")}. I asked ${merchant} for a refund${sent} and ${f.escalationReason === "refused" ? "they refused" : "they have not responded within 14 days"}.
 
-Please open a chargeback ${cat === "subscription" ? "for a cancelled or unauthorized recurring transaction and block future charges from this merchant" : "for goods or services not received or not as described"}. If this is a credit card, I'm also exercising my billing-error rights under the Fair Credit Billing Act where it applies. I've attached my refund request and any cancellation confirmation.
+Please open a chargeback ${cat === "subscription" ? "for a cancelled or unauthorized recurring transaction and block future charges from this merchant" : cat === "accommodation" ? "for services not provided or not as described" : "for goods or services not received or not as described"}. If this is a credit card, I'm also exercising my billing-error rights under the Fair Credit Billing Act where it applies. I've attached my refund request and any cancellation confirmation.
 
 ${sign(f.name)}`;
   return {

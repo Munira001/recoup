@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Plane, Receipt, Repeat, ShoppingBag } from "lucide-react";
+import { ArrowRight, BedDouble, Check, Plane, Receipt, Repeat, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import CheckBox from "@/components/CheckBox";
 import { ASI_ONE_URL, Mark, MENU_LINKS } from "@/components/brand";
@@ -12,7 +12,7 @@ const FAQ: [string, string][] = [
   ["Is it really free to check?", "Yes. Checking a claim, seeing the amount and getting the drafted letter costs nothing. Recoup only charges 20% of what you actually recover."],
   ["Is Recoup a law firm?", "No. Recoup applies the published rules (EU261, UK261, Canada's APPR, US DOT rules, the Montreal Convention, late-payment law and merchant refund policies) and drafts letters you send in your own name. You stay in control of every step."],
   ["Which flights qualify?", "Fixed compensation: flights out of the EU or UK (or into them on an EU or UK airline) that arrived 3+ hours late or were cancelled at short notice, flights to, from or within Canada, and late-notice cancellations in India. Refunds: US and Indian flights that were cancelled or badly delayed. Costs back: most other international flights, under the Montreal Convention."],
-  ["What else can it claim besides flights?", "Subscriptions charged after you cancelled, renewals and trials, missing or damaged orders, food delivery, unpaid invoices and freelance work, and dating apps. Describe what happened and Recoup finds the rule that applies."],
+  ["What else can it claim besides flights?", "Hotel and Airbnb bookings that were cancelled, overbooked or not as described, subscriptions charged after you cancelled, renewals and trials, missing or damaged orders, food delivery, unpaid invoices and freelance work, and dating apps. Describe what happened and Recoup finds the rule that applies."],
   ["Who sends the claim?", "You do, in your own name. Recoup writes the letter, tells you where to file it and reminds you to follow up. Sending it for you is coming soon."],
   ["How long until I get paid?", "Merchant refunds often arrive within days; airlines and late payers can take a few weeks. If they stall, Recoup gives you the next step: a reminder, the regulator, a chargeback or small claims."],
   ["What do you do with my data?", "Only what the claim needs: flight number, invoice details or the charge. Nothing is sold or shared. Claims stay on your device, or in your account if you sign in."],
@@ -86,9 +86,10 @@ export default function Home() {
           <p className="mx-auto mt-2 max-w-[480px] text-center text-[15px] text-black/50">Any company, in any country. These are the most common.</p>
           <div className="mt-10 grid gap-4 md:grid-cols-2">
             <Category n={1} title="Delayed and cancelled flights" line="EU261, UK261, Canada, US, India and the Montreal Convention." icon={Plane} example={["Ryanair", "FR1234 · Dublin to Barcelona · 4h 12m late", "$270"]} brands={["Lufthansa", "Emirates", "Qatar Airways", "Air Canada", "United Airlines", "Turkish Airlines"]} />
+            <Category n={5} title="Hotels and accommodation" line="Cancelled, overbooked or not as described." icon={BedDouble} example={["Airbnb", "Host cancelled before check-in · €420", "$454"]} brands={["Booking.com", "Airbnb", "Expedia", "Hotels.com", "Marriott", "Trip.com"]} />
             <Category n={2} title="Unpaid invoices and freelance work" line="Statutory interest, late fees and platform escrow rules." icon={Receipt} example={["Northwind Studio", "£1,800 invoice · 45 days overdue", "$2,410"]} brands={["Upwork", "Fiverr", "Freelancer.com", "Toptal"]} />
             <Category n={3} title="Subscriptions and dating apps" line="Charged after cancelling, renewals and trials." icon={Repeat} example={["Adobe", "Creative Cloud · charged after cancelling", "$59.99"]} brands={["Netflix", "Spotify", "Apple", "ChatGPT", "Tinder", "LinkedIn"]} />
-            <Category n={4} title="Online orders and food delivery" line="Missing, damaged or wrong items, through buyer protection." icon={ShoppingBag} example={["Jumia", "Order never arrived · ₦45,000", "$29"]} brands={["eBay", "Etsy", "Uber Eats", "DoorDash", "Deliveroo", "Zomato"]} />
+            <Category n={4} title="Online orders and food delivery" line="Missing, damaged or wrong items, through buyer protection." icon={ShoppingBag} example={["Jumia", "Order never arrived · ₦45,000", "$29"]} brands={["eBay", "Etsy", "Uber Eats", "DoorDash", "Deliveroo", "Zomato"]} wide />
           </div>
         </section>
 
@@ -156,12 +157,12 @@ export default function Home() {
   );
 }
 
-function Category({ n, title, line, icon: Icon, example, brands }: { n: number; title: string; line: string; icon: typeof Plane; example: [string, string, string]; brands: string[] }) {
+function Category({ n, title, line, icon: Icon, example, brands, wide }: { n: number; title: string; line: string; icon: typeof Plane; example: [string, string, string]; brands: string[]; wide?: boolean }) {
   const [who, what, amount] = example;
   return (
     <Link
-      href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription", "My online order never arrived"][n])}`}
-      className="group flex min-w-0 flex-col rounded-3xl border border-black/[0.07] bg-white p-6 transition hover:border-emerald/30 hover:shadow-[0_24px_60px_-36px_rgba(15,81,50,0.35)]"
+      href={`/chat?q=${encodeURIComponent(["", "My flight was delayed 4 hours", "A client hasn't paid my invoice", "I was charged after cancelling a subscription", "My online order never arrived", "My hotel booking was cancelled and I haven't been refunded"][n])}`}
+      className={`group ${wide ? "md:col-span-2 " : ""}flex min-w-0 flex-col rounded-3xl border border-black/[0.07] bg-white p-6 transition hover:border-emerald/30 hover:shadow-[0_24px_60px_-36px_rgba(15,81,50,0.35)]`}
     >
       <span className="grid h-10 w-10 place-items-center rounded-xl bg-mint/20 text-emerald">
         <Icon size={18} strokeWidth={1.8} />

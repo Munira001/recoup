@@ -8,7 +8,7 @@ import { flightLetter, invoiceLetter, subscriptionLetter } from "./letters";
 import { complete, llmEnabled, parseJsonLoose } from "./llm";
 import { parseDate, parseDaysOverdue, parseDelayMinutes, parseFlightNumber, parseMoney, parseRoute } from "./parse";
 import { evidenceLinks } from "../db";
-import { MERCHANTS, categoryFromText, categoryOf, extractMerchantName, findMerchant, resolveMerchant } from "./subscriptions";
+import { ACCOMMODATION_RE, MERCHANTS, categoryFromText, categoryOf, extractMerchantName, findMerchant, resolveMerchant } from "./subscriptions";
 import {
   formatMoney,
   newClaimId,
@@ -41,6 +41,7 @@ const START_SUGGESTIONS = [
   "Adobe charged me $59.99 after I cancelled",
   "My Jumia order of ₦45,000 never arrived",
   "My Upwork client hasn't released $600 for a finished milestone",
+  "My Airbnb host cancelled my €420 stay the day before check-in",
 ];
 
 const FLIGHT_RE = /\b(flight|flew|airline|airport|boarding|landed|ryanair|easyjet|lufthansa|british airways|klm|air france|wizz|vueling|iberia|emirates|united|delta)\b/i;
@@ -50,6 +51,7 @@ const SUB_RE = /\b(subscription|subscribed|renew|renewal|charged|charge|refund|m
 
 function classify(text: string): ClaimType | undefined {
   const flightNo = parseFlightNumber(text);
+  if (ACCOMMODATION_RE.test(text) && !flightNo && !/\b(flight|airline|plane|boarding)\b/i.test(text)) return "subscription";
   if (FLIGHT_RE.test(text)) return "flight";
   if (findMerchant(text)) return "subscription";
   if (flightNo && (parseRoute(text).from || parseDelayMinutes(text) || /cancel/i.test(text))) return "flight";
@@ -85,7 +87,7 @@ async function llmExtract(text: string, history: { role: "user" | "assistant"; c
   const today = new Date().toISOString().slice(0, 10);
   const system = `You extract structured facts for Recoup, an agent that recovers money people are owed. Today is ${today}.
 Return ONLY a JSON object with any of these keys you can fill from the latest user message (use null when unknown):
-type ("flight" = delayed, cancelled or overbooked flight; "invoice" = a client or customer hasn't paid the user for work or services, including freelance jobs; "subscription" = the user wants money back from a company: subscriptions, dating apps, online orders, marketplaces, restaurants and food delivery; "other" only if none fit), flightNumber (e.g. "FR1234"), date (YYYY-MM-DD flight date), from (IATA code), to (IATA code), delayHours (arrival delay, number), cancelled (bool), extraordinary (bool, true only if user says weather/ATC strike/security caused it),
+type ("flight" = delayed, cancelled or overbooked flight; "invoice" = a client or customer hasn't paid the user for work or services, including freelance jobs; "subscription" = the user wants money back from a company: subscriptions, dating apps, online orders, marketplaces, restaurants and food delivery, hotels, Airbnb and other accommodation bookings; "other" only if none fit), flightNumber (e.g. "FR1234"), date (YYYY-MM-DD flight date), from (IATA code), to (IATA code), delayHours (arrival delay, number), cancelled (bool), extraordinary (bool, true only if user says weather/ATC strike/security caused it),
 client, amount (number), currency (ISO code, e.g. "USD", "EUR", "GBP", "CAD", "INR", "NGN"), dueDate (YYYY-MM-DD), daysOverdue (number), invoiceNumber, merchant (company name, only if the user names it; never guess), reason (short reason for refund), name (user's full name if given).
 Merchants Recoup knows: ${MERCHANTS.map((m) => m.name).join(", ")}.`;
   const out = await complete(system, [...history.slice(-6), { role: "user", content: text }], { maxTokens: 300 });
@@ -154,7 +156,7 @@ function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null
       const short = f.awaitingMerchant && /^[\w+&.' -]{2,30}$/.test(text.trim()) && text.trim().split(/\s+/).length <= 3 ? text.trim() : undefined;
       set("merchantName", extractMerchantName(text) ?? named ?? short);
     }
-    const orderNo = text.match(/\border\s*(?:number|no\.?|#|id|ref(?:erence)?)?\s*(?:is|:)?\s*#?([A-Z0-9][A-Z0-9-]{4,30})/i)?.[1];
+    const orderNo = text.match(/\b(?:order|booking|reservation|confirmation|itinerary)\s*(?:number|no\.?|#|id|ref(?:erence)?|code)?\s*(?:is|:)?\s*#?([A-Z0-9][A-Z0-9-]{4,30})/i)?.[1];
     if (orderNo && /\d/.test(orderNo)) f.orderNumber = orderNo;
     const cat = m?.category ?? (f.merchant ? categoryOf(resolveMerchant(f)) : undefined) ?? categoryFromText(text) ?? (f.category as string | undefined);
     if (cat) f.category = cat;
@@ -163,7 +165,9 @@ function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null
     set("amount", money?.amount ?? llm?.amount);
     set("currency", money?.currency ?? llm?.currency);
     set("chargeDate", parseDate(text));
-    if (/after (i )?cancel/i.test(text)) f.reason = "I was charged after cancelling my subscription";
+    const stayReason = f.category === "accommodation" ? accommodationReason(text) : undefined;
+    if (stayReason) f.reason = stayReason;
+    else if (/after (i )?cancel/i.test(text)) f.reason = "I was charged after cancelling my subscription";
     else if (/(didn'?t|did not|never) (use|watch|open|log)/i.test(text)) f.reason = "I have not used the service since this charge";
     else if (/(forgot|auto.?renew|renewed without|didn'?t know|unexpected)/i.test(text)) f.reason = "the subscription auto-renewed without a clear reminder and I have not used it since";
     else if (/(twice|double|duplicate)/i.test(text)) f.reason = "I was charged twice for the same period";
@@ -176,6 +180,16 @@ function mergeFields(state: EngineState, text: string, llm: LlmExtraction | null
     else set("reason", llm?.reason);
   }
   set("name", text.match(/\bmy name is ([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)/)?.[1] ?? llm?.name);
+}
+
+function accommodationReason(text: string): string | undefined {
+  if (/\bdeposit\b/i.test(text)) return "my security deposit has not been returned";
+  if (/\b(overbook|over-book|no rooms?|gave away|turned away|didn'?t have (a|my) room|room wasn'?t available)/i.test(text)) return "the property did not honour my confirmed reservation";
+  if (/\b(host|hotel|property|they) (cancel|canceled|cancelled)|cancel(?:led|ed)? (on me|by the (host|hotel|property))/i.test(text)) return "the property cancelled my confirmed booking";
+  if (/\b(dirty|filthy|bed ?bugs?|cockroach(es)?|mould|mold|no (hot )?water|no heating|no a\/?c|broken|unsafe|smell|not as (described|advertised|pictured)|different from the (listing|photos)|couldn'?t (get in|check in)|locked out|no key)\b/i.test(text)) return "the accommodation was not as described and not fit to stay in";
+  if (/\b(free cancellation|refundable|cancel(?:led|ed)? (my|the) (booking|reservation|stay)|i cancel)/i.test(text)) return "I cancelled within the free-cancellation period and have not been refunded";
+  if (/\b(charged (me )?(twice|more|extra)|overcharg|resort fee|hidden fee|extra fee|cleaning fee)/i.test(text)) return "I was charged more than the price I agreed to at booking";
+  return undefined;
 }
 
 function card(
@@ -413,13 +427,15 @@ function handleSubscription(state: EngineState): Omit<EngineResponse, "state"> {
   if (!m) {
     f.awaitingMerchant = "true";
     return {
-      reply: f.category === "order"
+      reply: f.category === "accommodation"
+        ? "Which hotel or booking site was it? Any works: Booking.com, Airbnb, Expedia, a hotel you booked directly and more."
+        : f.category === "order"
         ? "Which store or marketplace was it? Any shop works: Amazon, eBay, Jumia, Temu, a local store and more."
         : f.category === "food"
           ? "Which restaurant or delivery app was it?"
           : "Which company charged you? Any company works: streaming, apps, dating apps, gyms, shops and more.",
       card: null,
-      suggestions: f.category === "order" ? ["Amazon", "Jumia", "eBay", "Temu"] : f.category === "food" ? ["Uber Eats", "DoorDash", "Chowdeck", "Glovo"] : ["Netflix", "Tinder", "ChatGPT Plus", "My gym"],
+      suggestions: f.category === "accommodation" ? ["Booking.com", "Airbnb", "Expedia", "Hotels.com"] : f.category === "order" ? ["Amazon", "Jumia", "eBay", "Temu"] : f.category === "food" ? ["Uber Eats", "DoorDash", "Chowdeck", "Glovo"] : ["Netflix", "Tinder", "ChatGPT Plus", "My gym"],
     };
   }
   delete f.awaitingMerchant;
@@ -439,7 +455,7 @@ function handleSubscription(state: EngineState): Omit<EngineResponse, "state"> {
     amountLocal,
     legalBasis: m.policy,
     evidence: [
-      { label: freelance ? "Platform" : cat === "order" ? "Store" : cat === "food" ? "Restaurant / app" : "Merchant", value: m.name },
+      { label: freelance ? "Platform" : cat === "order" ? "Store" : cat === "food" ? "Restaurant / app" : cat === "accommodation" ? "Hotel / booking site" : "Merchant", value: m.name },
       ...(cancelFirst ? [{ label: "How to cancel", value: m.cancel }] : []),
       { label: "Where to send", value: m.channel },
       { label: "Strategy", value: m.tip },
@@ -490,7 +506,9 @@ async function fileClaim(state: EngineState): Promise<Omit<EngineResponse, "stat
       : prev.type === "subscription"
         ? state.fields.category === "freelance"
           ? "Send this to your client through the platform's messages, so it's on record."
-          : "Paste this into the merchant's support chat or email it to their support address."
+          : state.fields.category === "accommodation"
+            ? "Send this through the booking's Help page or messages, or email it to the hotel, so it's on record. Attach your confirmation and any photos."
+            : "Paste this into the merchant's support chat or email it to their support address."
         : "Email this to your client from your own account.";
     const files = JSON.parse(state.fields.attachments || "[]") as { path: string; name: string }[];
     const links = await evidenceLinks(files.map((a) => a.path), 7 * 86400);
@@ -611,18 +629,21 @@ function draft(state: EngineState): Omit<EngineResponse, "state"> | null {
   } else {
     const m = resolveMerchant(f)!;
     const cat = categoryOf(m);
-    if ((cat === "order" || cat === "food") && !f.orderNumber && !f.askedOrder) {
+    if ((cat === "order" || cat === "food" || cat === "accommodation") && !f.orderNumber && !f.askedOrder) {
       f.askedOrder = "true";
       f.pending = "order";
       return {
-        reply: `What's the order number? It's in your ${m.name} order confirmation or app. If you don't have it, tap Skip.`,
+        reply: cat === "accommodation"
+          ? `What's the booking reference or confirmation number? It's in your ${m.name} confirmation email or app. If you don't have it, tap Skip.`
+          : `What's the order number? It's in your ${m.name} order confirmation or app. If you don't have it, tap Skip.`,
         card: c,
         suggestions: ["Skip"],
       };
     }
     letter = subscriptionLetter(f, m);
   }
-  const extra = f.orderNumber && !c.evidence.some((e) => e.label === "Order number") ? [{ label: "Order number", value: f.orderNumber }] : [];
+  const refLabel = f.category === "accommodation" ? "Booking reference" : "Order number";
+  const extra = f.orderNumber && !c.evidence.some((e) => e.label === refLabel) ? [{ label: refLabel, value: f.orderNumber }] : [];
   const next = card(state, c.type, "drafted", { ...c, evidence: [...c.evidence, ...extra], letter, links: claimLinks(c.type, f, letter) });
   return {
     reply: `Here's your letter, ready to send to ${c.recipient === "Client" ? "your client" : c.recipient}. Add your name and check the details. Then send it from your own email or the official form in one tap, and I'll track the deadlines.`,
@@ -730,7 +751,7 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
     }
     if (!type) {
       return {
-        reply: "I recover money you're owed: delayed or cancelled flights, unpaid invoices, and unwanted subscription charges. What happened?",
+        reply: "I recover money you're owed: delayed or cancelled flights, hotel and accommodation bookings, unpaid invoices, subscriptions and orders. What happened?",
         card: null,
         state,
         suggestions: START_SUGGESTIONS,

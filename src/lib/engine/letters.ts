@@ -97,6 +97,21 @@ If payment isn't released by then, I will open a dispute through ${m.name}'s dis
 
 ${sign(f.name)}`;
   }
+  if (cat === "accommodation") {
+    const paid = f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : "the amount I paid";
+    const reason = f.reason || "the accommodation was not provided as booked";
+    return `Subject: Refund request: ${m.name} booking${f.orderNumber ? ` ${f.orderNumber}` : ""}
+
+Hello ${m.name} team,
+
+I'm requesting a refund of ${paid} for my booking${f.chargeDate ? ` for ${f.chargeDate}` : ""}${f.email ? ` (account ${f.email})` : ""}.${f.orderNumber ? ` Booking reference: ${f.orderNumber}.` : ""}
+
+What happened: ${reason}.${f.attachments && f.attachments !== "[]" ? " I've attached my confirmation and photos as evidence." : ""}
+
+Under the terms I booked on and consumer law, I'm entitled to my money back for accommodation that wasn't provided as agreed. Please refund the full amount to my original payment method within 14 days. If you can't, please explain why in writing, and I will ask my card issuer to reverse the payment as services not provided.
+
+${sign(f.name)}`;
+  }
   if (cat === "order" || cat === "food") {
     const paid = f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : "the amount I paid";
     const reason = f.reason || (cat === "food" ? "my order was not delivered as ordered" : "my order was not delivered as described");

@@ -27,7 +27,7 @@ export interface EvidenceItem {
 export interface ClaimCard {
   claimId: string;
   type: ClaimType;
-  subtype?: "subscription" | "order" | "food" | "freelance";
+  subtype?: "subscription" | "order" | "food" | "freelance" | "accommodation";
   status: ClaimStatus;
   title: string;
   subtitle: string;
