@@ -1,25 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Briefcase,
-  ShoppingBag,
-  UtensilsCrossed,
-  Bell, Building2, CalendarDays, Check, Clock, Copy, Database, FileText, Gauge, Banknote, MapPin, MessageSquare,
-  ExternalLink, PenLine, Percent, Plane, Receipt, Repeat, Ruler, Scale, Search, Send, Store, User, Wallet, type LucideIcon,
-  Share2, Download,
-} from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Send, Share2 } from "lucide-react";
 import { useState } from "react";
 import type { ClaimAction, ClaimCard } from "@/lib/engine/types";
 import BrandLogo, { logoFor } from "./BrandLogo";
 
 const TYPE_META = {
-  flight: { icon: Plane, label: "Flight compensation", found: "What I checked" },
-  invoice: { icon: Receipt, label: "Unpaid invoice", found: "What you're owed" },
-  subscription: { icon: Repeat, label: "Subscription refund", found: "Your refund playbook" },
-  order: { icon: ShoppingBag, label: "Order refund", found: "Your refund playbook" },
-  food: { icon: UtensilsCrossed, label: "Food order refund", found: "Your refund playbook" },
-  freelance: { icon: Briefcase, label: "Freelance payment", found: "Your payment playbook" },
+  flight: { label: "Flight compensation", found: "What I checked" },
+  invoice: { label: "Unpaid invoice", found: "What you're owed" },
+  subscription: { label: "Subscription refund", found: "Refund details" },
+  order: { label: "Order refund", found: "Refund details" },
+  food: { label: "Food order refund", found: "Refund details" },
+  freelance: { label: "Freelance payment", found: "Payment details" },
 } as const;
 
 function downloadPack(card: ClaimCard) {
@@ -48,46 +41,17 @@ function downloadPack(card: ClaimCard) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const EVIDENCE_ICONS: [RegExp, LucideIcon][] = [
-  [/escalat/i, Scale],
-  [/flight|airline|carrier/i, Plane],
-  [/route|from|to\b/i, MapPin],
-  [/delay|overdue|days|time/i, Clock],
-  [/distance/i, Ruler],
-  [/date|charged|due/i, CalendarDays],
-  [/source|record/i, Database],
-  [/client|debtor|customer/i, User],
-  [/interest/i, Percent],
-  [/fee|compensation|cost/i, Receipt],
-  [/amount|principal|total|invoice/i, Banknote],
-  [/merchant|service/i, Store],
-  [/channel|contact|support/i, MessageSquare],
-  [/odds|chance/i, Gauge],
-  [/law|basis|jurisdiction/i, Building2],
-];
-
-const STEP_ICONS: Record<string, LucideIcon> = { Check: Search, Draft: PenLine, File: Send, "Follow up": Bell, Paid: Wallet };
-
-const iconFor = (label: string) => EVIDENCE_ICONS.find(([re]) => re.test(label))?.[1] ?? FileText;
-
-
 export function StatusSteps({ steps }: { steps: ClaimCard["steps"] }) {
   const current = steps.findIndex((x) => !x.done);
   return (
-    <ol className="flex items-center">
+    <ol className="flex items-start">
       {steps.map((s, i) => {
-        const Icon = STEP_ICONS[s.label] ?? Check;
-        const active = s.done || i === current;
+        const reached = s.done || i === current;
         return (
-          <li key={s.label} className="flex flex-1 items-center last:flex-none">
-            <div className="flex flex-col items-center gap-1">
-              <span className={`text-[10px] ${active ? "text-black" : "text-black/35"}`}>{i + 1}</span>
-              <span className={`grid h-7 w-7 place-items-center rounded-full ${s.done ? "bg-mint/30 text-emerald" : i === current ? "bg-black/[0.05] text-ink" : "text-black/30"}`}>
-                {s.done ? <Check size={14} strokeWidth={2.2} /> : <Icon size={14} strokeWidth={1.7} />}
-              </span>
-              <span className={`text-[10px] font-medium whitespace-nowrap ${active ? "text-black/70" : "text-black/35"}`}>{s.label}</span>
-            </div>
-            {i < steps.length - 1 && <span className={`mx-1 mb-4 h-px flex-1 ${s.done ? "bg-mint" : "bg-black/10"}`} />}
+          <li key={s.label} className="relative flex flex-1 flex-col items-center gap-2">
+            {i > 0 && <span className={`absolute top-[3.5px] right-1/2 h-px w-full ${reached ? "bg-emerald/50" : "bg-black/10"}`} />}
+            <span className={`relative h-2 w-2 rounded-full ${s.done ? "bg-emerald" : i === current ? "bg-white ring-[1.5px] ring-ink" : "bg-black/15"}`} />
+            <span className={`text-[11px] whitespace-nowrap ${reached ? "text-black/75" : "text-black/35"}`}>{s.label}</span>
           </li>
         );
       })}
@@ -135,77 +99,66 @@ export default function ClaimCardView({
   }
   const [showLetter, setShowLetter] = useState(true);
   const meta = TYPE_META[card.type === "subscription" && card.subtype ? card.subtype : card.type];
-  const Icon = meta.icon;
   const negative = card.status === "not_eligible";
+  const meta_line = [card.legalBasis && card.type !== "subscription" ? card.legalBasis.split(":")[0] : null, card.deadline ? `${card.type === "invoice" ? "Escalation by" : "Claim by"} ${card.deadline}` : null].filter(Boolean);
 
   return (
-    <div className="animate-rise overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.04),0_2px_4px_rgba(0,0,0,0.02),0_18px_44px_-18px_rgba(0,0,0,0.16)]">
+    <div className="animate-rise overflow-hidden rounded-[22px] border border-black/[0.08] bg-white">
       <div className="px-5 pt-5">
-        <div className="flex items-center justify-between text-[12px] text-black/45">
-          <span className="inline-flex items-center gap-1.5 font-medium"><Icon size={13} /> {meta.label}</span>
-          <span className="font-mono text-[10px] text-black/30">{card.claimId}</span>
+        <div className="flex items-center justify-between text-[11.5px] text-black/45">
+          <span className="font-medium">{meta.label}</span>
+          <span className="font-mono text-[10.5px] tracking-tight text-black/35">{card.claimId}</span>
         </div>
-        <h3 className={`mt-3 font-semibold tracking-[-0.03em] ${compact ? "text-[26px]" : "text-[34px]"} leading-[1.05] ${negative ? "text-black/80" : "text-emerald"}`}>
+        <h3 className={`mt-4 font-semibold tracking-[-0.035em] ${compact ? "text-[24px]" : "text-[30px]"} leading-[1.08] ${negative ? "text-black/80" : "text-ink"}`}>
           {card.title}
         </h3>
         <p className="mt-1.5 text-[13px] text-black/50">{card.subtitle}</p>
-        {(card.legalBasis || card.deadline) && (
-          <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-            {card.legalBasis && card.type !== "subscription" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] px-2.5 py-1 text-black/60"><Scale size={11} /> {card.legalBasis.split(":")[0]}</span>
-            )}
-            {card.deadline && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-mint/20 px-2.5 py-1 text-emerald">
-                <CalendarDays size={11} /> {card.type === "invoice" ? "Escalation by" : "Claim by"} {card.deadline}
-              </span>
-            )}
-          </div>
+        {meta_line.length > 0 && (
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[12px] text-black/45">
+            {meta_line.map((m, i) => (
+              <span key={m} className="inline-flex items-center gap-2">{i > 0 && <span className="h-[3px] w-[3px] rounded-full bg-black/25" />}{m}</span>
+            ))}
+          </p>
         )}
       </div>
 
       {!compact && card.evidence.length > 0 && (
-        <div className="mt-5">
-          <h4 className="px-5 text-[14px] font-semibold tracking-[-0.01em]">{meta.found}</h4>
-          <div className="no-scrollbar mt-2.5 flex gap-2.5 overflow-x-auto px-5 pb-1">
+        <div className="mx-5 mt-5 border-t border-black/[0.07] pt-4">
+          <h4 className="text-[11.5px] font-medium text-black/45">{meta.found}</h4>
+          <dl className="mt-1">
             {card.evidence.map((e) => {
-              const EIcon = iconFor(e.label);
               const brand = /^(flight|merchant)$/i.test(e.label) ? (logoFor(e.value, card.recipient) ? e.value.split(" · ").at(-1)! : e.label === "Merchant" ? e.value : null) : null;
               return (
-                <div key={e.label + e.value} className="w-[104px] shrink-0">
-                  <div className={`grid aspect-square place-items-center overflow-hidden rounded-2xl ${brand ? "keep-light bg-white ring-1 ring-black/[0.07]" : "bg-[#f4f4f1]"}`}>
-                    {brand ? <BrandLogo name={logoFor(brand) ? brand : card.recipient ?? brand} className="h-[44%] w-[44%]" /> : <EIcon size={28} strokeWidth={1.4} className="text-black/60" />}
-                  </div>
-                  <div className="mt-1.5 line-clamp-2 text-center text-[12px] leading-tight font-semibold">{e.value}</div>
-                  <div className="text-center text-[11px] leading-tight text-black/45">{e.label}</div>
+                <div key={e.label + e.value} className="flex items-baseline justify-between gap-6 border-b border-black/[0.05] py-2.5 last:border-0">
+                  <dt className="shrink-0 text-[13px] text-black/45">{e.label}</dt>
+                  <dd className="flex min-w-0 items-center justify-end gap-2 text-right text-[13px] font-medium text-ink">
+                    {brand && <BrandLogo name={logoFor(brand) ? brand : card.recipient ?? brand} className="keep-light h-3.5 w-3.5 shrink-0 self-center" />}
+                    <span className="min-w-0">{e.value}</span>
+                  </dd>
                 </div>
               );
             })}
-          </div>
+          </dl>
         </div>
       )}
 
       {card.type === "subscription" && card.legalBasis && !compact && (
-        <p className="mx-5 mt-4 rounded-2xl bg-black/[0.03] p-3 text-[12.5px] leading-relaxed text-black/65">{card.legalBasis}</p>
+        <p className="mx-5 mt-3 border-l-2 border-black/[0.08] pl-3 text-[12.5px] leading-relaxed text-black/60">{card.legalBasis}</p>
       )}
 
       {!negative && (
-        <div className="mt-5 border-t-[6px] border-black/[0.025] px-5 pt-4">
-          <h4 className="mb-3 text-[14px] font-semibold tracking-[-0.01em]">Claim it step by step</h4>
+        <div className="mx-5 mt-5 border-t border-black/[0.07] pt-4">
+          <h4 className="mb-3.5 text-[11.5px] font-medium text-black/45">Progress</h4>
           <StatusSteps steps={card.steps} />
         </div>
       )}
 
       {!compact && card.letter && (
-        <div className="mx-5 mt-4 rounded-2xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_8px_20px_-12px_rgba(0,0,0,0.15)]">
+        <div className="mx-5 mt-5 overflow-hidden rounded-2xl border border-black/[0.08]">
           <div className="flex items-center justify-between px-4 py-3">
-            <button onClick={() => setShowLetter((v) => !v)} className="flex items-center gap-2.5 text-left">
-              <span className={`grid h-10 w-10 place-items-center rounded-xl ${logoFor(card.recipient) ? "keep-light bg-white ring-1 ring-black/[0.07]" : "bg-[#f4f4f1] text-black/60"}`}>
-                {logoFor(card.recipient) ? <BrandLogo name={card.recipient!} className="h-5 w-5" /> : <PenLine size={18} strokeWidth={1.5} />}
-              </span>
-              <span>
-                <span className="block text-[13px] font-semibold">Letter to {card.recipient?.replace(/^Your /, "your ")}</span>
-                <span className="block text-[11px] text-black/45">{showLetter ? "Tap to hide" : "Tap to read"}</span>
-              </span>
+            <button onClick={() => setShowLetter((v) => !v)} className="text-left">
+              <span className="block text-[13px] font-semibold tracking-[-0.01em]">Letter to {card.recipient?.replace(/^Your /, "your ")}</span>
+              <span className="block text-[11.5px] text-black/45">{showLetter ? "Hide" : "Read"}</span>
             </button>
             <button
               onClick={() => {
@@ -213,13 +166,13 @@ export default function ClaimCardView({
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
               }}
-              className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] px-3 py-1.5 text-[12px] font-medium text-black/70 hover:bg-black/[0.08]"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-black/60 hover:text-ink"
             >
               {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? "Copied" : "Copy"}
             </button>
           </div>
           {showLetter && (
-            <pre className="max-h-72 overflow-auto border-t border-black/[0.05] px-4 py-3 font-sans text-[12.5px] leading-relaxed whitespace-pre-wrap text-black/70">{card.letter}</pre>
+            <pre className="max-h-72 overflow-auto border-t border-black/[0.06] bg-black/[0.015] px-4 py-3.5 font-sans text-[12.5px] leading-relaxed whitespace-pre-wrap text-black/70">{card.letter}</pre>
           )}
         </div>
       )}
@@ -238,34 +191,34 @@ export default function ClaimCardView({
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2500);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-4 py-2 text-[13px] font-medium text-emerald transition hover:bg-mint/35"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.12] px-4 py-2 text-[13px] font-medium text-ink transition hover:border-black/30"
               >
                 <ExternalLink size={13} /> {l.label}
               </a>
             ))}
             <button
               onClick={() => downloadPack(card)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-4 py-2 text-[13px] font-medium text-emerald transition hover:bg-mint/35"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.12] px-4 py-2 text-[13px] font-medium text-ink transition hover:border-black/30"
             >
               <Download size={13} /> Download claim pack
             </button>
             {card.status === "drafted" && (
-              <div className={`w-full overflow-hidden rounded-2xl border transition ${soonNote ? "border-emerald/25 bg-gradient-to-b from-[#f3f8f4] to-white shadow-[0_12px_32px_-18px_rgba(16,120,80,0.45)] dark:from-[#16211b] dark:to-transparent" : "border-black/[0.06] bg-gradient-to-r from-[#f3f8f4] to-transparent hover:border-emerald/25 dark:from-[#16211b]"}`}>
+              <div className={`w-full overflow-hidden rounded-2xl border transition ${soonNote ? "border-black/[0.14]" : "border-black/[0.08] hover:border-black/[0.14]"}`}>
                 <button type="button" onClick={() => setSoonNote((v) => !v)} aria-expanded={soonNote} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-ink text-white">
-                    <Send size={14} strokeWidth={1.8} />
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-white">
+                    <Send size={13} strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block text-[13px] font-semibold tracking-[-0.01em] text-ink">Recoup sends it for you</span>
                     <span className="block text-[11.5px] text-black/45">Delivery proof and reply tracking</span>
                   </span>
-                  <span className="shrink-0 rounded-full bg-gradient-to-r from-emerald to-[#3ddc97] px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] text-white uppercase shadow-[0_4px_12px_-4px_rgba(16,120,80,0.45)]">Coming soon</span>
+                  <span className="shrink-0 rounded-full border border-black/[0.1] px-2.5 py-0.5 text-[11px] font-medium text-black/50">Coming soon</span>
                 </button>
                 {soonNote && (
                   <div className="border-t border-black/[0.06] px-3.5 pt-3 pb-3.5">
                     {notifyState === "done" ? (
                       <div className="flex items-center gap-2.5">
-                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald to-[#3ddc97] text-white">
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald text-white">
                           <Check size={13} strokeWidth={2.5} />
                         </span>
                         <span className="text-[12.5px] leading-snug text-ink">
@@ -277,7 +230,7 @@ export default function ClaimCardView({
                         <p className="mb-2.5 text-[12px] leading-snug text-black/55">
                           One email, the day it launches. No newsletter spam. Until then, use <span className="font-medium text-ink">Send from my email</span>.
                         </p>
-                        <form onSubmit={joinWaitlist} className="flex items-center gap-1.5 rounded-full border border-black/10 bg-white p-1 pl-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition focus-within:border-emerald/40 focus-within:ring-4 focus-within:ring-emerald/10 dark:bg-white/[0.04]">
+                        <form onSubmit={joinWaitlist} className="flex items-center gap-1.5 rounded-full border border-black/[0.12] bg-white p-1 pl-4 transition focus-within:border-black/30 dark:bg-white/[0.04]">
                           <input
                             type="email"
                             required
@@ -312,7 +265,7 @@ export default function ClaimCardView({
                 key={a.label}
                 onClick={() => onAction(a)}
                 className={`rounded-full px-4 py-2 text-[13px] font-medium transition ${
-                  a.primary ? "bg-ink text-white hover:bg-emerald" : "bg-black/[0.05] text-black/70 hover:bg-black/[0.09]"
+                  a.primary ? "bg-ink text-white hover:opacity-85" : "border border-black/[0.12] text-ink hover:border-black/30"
                 }`}
               >
                 {a.label}
@@ -321,7 +274,7 @@ export default function ClaimCardView({
           </div>
         )}
         {canShare && (
-          <button onClick={share} className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-emerald hover:underline">
+          <button onClick={share} className="mt-4 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-black/55 hover:text-ink">
             <Share2 size={13} /> {shared ? "Link copied" : card.status === "paid" ? "Share your win" : "Share what Recoup found"}
           </button>
         )}
