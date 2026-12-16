@@ -66,7 +66,7 @@ export default function Home() {
           <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">How it works</h2>
           <p className="mx-auto mt-2 max-w-[520px] text-center text-[15px] text-black/50">One real claim, from a late flight to money in the bank.</p>
           <div className="mx-auto mt-10 max-w-[880px]">
-            <p className="text-center text-[13px] font-medium text-black/45">Watch it in action · 56 seconds</p>
+            <p className="text-center text-[13px] font-medium text-black/45">Watch it in action · 74 seconds</p>
             <div className="mt-3 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.25)]">
               <video
                 src="/demo/how-it-works.mp4"
