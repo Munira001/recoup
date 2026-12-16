@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Recoup
 
-## Getting Started
+Recoup is an AI agent that gets people their money back: flight delay compensation, subscription and order refunds, food-delivery refunds, and unpaid invoices.
 
-First, run the development server:
+You describe what happened in one sentence. Recoup checks the rules that apply (EU261, UK261, Canada APPR, US DOT, merchant refund policies, late-payment law), works out what you're owed, writes the claim letter, tells you where to send it, reminds you to follow up and tracks the claim until you're paid.
+
+- Live app: https://getrecoup.vercel.app
+- Chat: https://getrecoup.vercel.app/chat
+- Recovery tracker: https://getrecoup.vercel.app/tracker
+- Fetch.ai agent on ASI:One: https://asi1.ai/ai/recoup
+
+## How it's built
+
+| Part | Where | What it does |
+|---|---|---|
+| Web app | `src/app` | Next.js app: chat, claim cards, My claims dashboard, sign-in, pricing |
+| Claim engine | `src/lib/engine` | Classifies the claim, parses flights, amounts and currencies, applies the compensation and refund rules, writes letters and escalation steps |
+| Live flight data | `src/lib/engine/flightData.ts` | Looks up the real flight record (AeroDataBox) for flight claims |
+| AI | `src/lib/engine/llm.ts` | ASI:One (`asi1-mini`) for understanding free text and translating French, Spanish and Portuguese |
+| Accounts and storage | `src/lib/db.ts`, `supabase/` | Supabase auth, claims, evidence uploads and follow-up reminders |
+| Fetch.ai agents | `agent/` | `@recoup` coordinator plus Flight Check, Letter Writer, Refund, Invoice and Follow-up agents on Agentverse, using the Agent Chat Protocol and payment protocol |
+| Recovery tracker (Shelled) | `tracker/` | Built with Shelled AI. Reads the user's real Recoup claims and shows deadlines, reminders, escalation and payouts. Served at `/tracker` |
+| Claim pack PDF (Luxor) | `src/lib/luxor`, `src/app/api/claim-pack` | "Download claim pack" starts a Luxor Sandbox, runs `claim_pack.py` inside it to build the PDF, and returns it to the app with the sandbox session ID |
+
+## Running locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Environment variables: `ASI_ONE_API_KEY`, `FLIGHT_DATA_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `LUXOR_API_KEY`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Recoup isn't a law firm. Check every letter before sending it.

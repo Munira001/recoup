@@ -35,10 +35,32 @@ function downloadPack(card: ClaimCard) {
     "",
     "Recoup isn't a law firm. Check the letter before sending.",
   ];
-  const url = URL.createObjectURL(new Blob([lines.filter((l, i) => l || lines[i - 1]).join("\n")], { type: "text/plain" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: `Recoup-claim-${card.claimId}.txt` });
+  saveBlob(new Blob([lines.filter((l, i) => l || lines[i - 1]).join("\n")], { type: "text/plain" }), `Recoup-claim-${card.claimId}.txt`);
+}
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export type PackReceipt = { session: string; seconds: string } | null;
+
+async function downloadPdfPack(card: ClaimCard): Promise<PackReceipt> {
+  try {
+    const res = await fetch("/api/claim-pack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ card }),
+    });
+    if (!res.ok || res.headers.get("Content-Type") !== "application/pdf") throw new Error();
+    saveBlob(await res.blob(), `Recoup-claim-${card.claimId}.pdf`);
+    return { session: res.headers.get("X-Luxor-Session") ?? "", seconds: res.headers.get("X-Luxor-Seconds") ?? "" };
+  } catch {
+    downloadPack(card);
+    return null;
+  }
 }
 
 export function StatusSteps({ steps }: { steps: ClaimCard["steps"] }) {
@@ -73,6 +95,8 @@ export default function ClaimCardView({
   const [soonNote, setSoonNote] = useState(false);
   const [notifyEmail, setNotifyEmail] = useState("");
   const [notifyState, setNotifyState] = useState<"idle" | "saving" | "done" | "error">("idle");
+  const [packState, setPackState] = useState<"idle" | "building">("idle");
+  const [packReceipt, setPackReceipt] = useState<PackReceipt>(null);
   async function joinWaitlist(e: React.FormEvent) {
     e.preventDefault();
     setNotifyState("saving");
@@ -197,11 +221,23 @@ export default function ClaimCardView({
               </a>
             ))}
             <button
-              onClick={() => downloadPack(card)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.12] px-4 py-2 text-[13px] font-medium text-ink transition hover:border-black/30"
+              onClick={async () => {
+                if (packState === "building") return;
+                setPackState("building");
+                setPackReceipt(await downloadPdfPack(card));
+                setPackState("idle");
+              }}
+              disabled={packState === "building"}
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.12] px-4 py-2 text-[13px] font-medium text-ink transition hover:border-black/30 disabled:opacity-60"
             >
-              <Download size={13} /> Download claim pack
+              <Download size={13} /> {packState === "building" ? "Building PDF…" : "Download claim pack"}
             </button>
+            {packReceipt && (
+              <p className="w-full text-[11.5px] text-black/45">
+                PDF built in a Luxor sandbox <span className="font-mono text-black/55">{packReceipt.session.slice(0, 12)}</span>
+                {packReceipt.seconds && <> in {packReceipt.seconds}s</>}
+              </p>
+            )}
             {card.status === "drafted" && (
               <div className={`w-full overflow-hidden rounded-2xl border transition ${soonNote ? "border-black/[0.14]" : "border-black/[0.08] hover:border-black/[0.14]"}`}>
                 <button type="button" onClick={() => setSoonNote((v) => !v)} aria-expanded={soonNote} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left">
