@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { claimsForUser, deleteClaim, linkClaims, userFromRequest } from "@/lib/db";
+import { claimsForUser, deleteClaim, linkClaims, markClaimPaid, userFromRequest } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -26,4 +26,14 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id");
   if (id) await deleteClaim(uid, id);
   return NextResponse.json({ ok: true });
+}
+
+export async function PATCH(req: Request) {
+  const uid = await userFromRequest(req);
+  if (!uid) return unauthorized();
+  const body = await req.json().catch(() => ({}));
+  if (typeof body?.id !== "string" || body?.status !== "paid") return NextResponse.json({ error: "Bad request" }, { status: 400 });
+  const recovered = typeof body.recoveredUsd === "number" && body.recoveredUsd > 0 ? body.recoveredUsd : null;
+  const ok = await markClaimPaid(uid, body.id, recovered);
+  return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
 }

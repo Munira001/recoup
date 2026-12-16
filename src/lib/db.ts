@@ -97,6 +97,21 @@ export async function deleteClaim(userId: string, id: string) {
   await client.from("claims").delete().eq("id", id).eq("user_id", userId);
 }
 
+export async function markClaimPaid(userId: string, id: string, recoveredUsd: number | null) {
+  const client = db();
+  if (!client) return false;
+  const { data } = await client.from("claims").select("card").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (!data) return false;
+  const prev = data.card as ClaimCard;
+  const card: ClaimCard = { ...prev, status: "paid", steps: prev.steps?.map((s) => ({ ...s, done: true })) ?? [] };
+  const { error } = await client
+    .from("claims")
+    .update({ status: "paid", card, recovered_usd: recoveredUsd ?? card.amountUsd, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", userId);
+  return !error;
+}
+
 export interface DueFollowUp {
   id: string;
   email: string;

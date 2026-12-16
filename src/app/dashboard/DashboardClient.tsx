@@ -54,9 +54,12 @@ export default function DashboardClient() {
               </p>
             )}
           </div>
-          <Link href="/chat" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald">
-            <Plus size={15} /> New claim
-          </Link>
+          <div className="flex items-center gap-4">
+            {claims.length > 0 && <a href="/tracker" className="text-sm font-medium text-black/55 hover:text-ink">Open tracker</a>}
+            <Link href="/chat" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald">
+              <Plus size={15} /> New claim
+            </Link>
+          </div>
         </div>
 
         <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
