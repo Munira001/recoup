@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Paperclip, Plus, User } from "lucide-react";
+import { ArrowUp, Paperclip, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -244,11 +244,16 @@ function UserAvatar() {
   const photo: string | undefined = meta.avatar_url ?? meta.picture;
   const initial = (meta.full_name ?? meta.name ?? session?.user.email ?? "").trim().charAt(0).toUpperCase();
   return (
-    <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[12px] font-semibold text-white">
+    <span className="relative grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full border border-black/[0.08] bg-[#f2f3f1] text-[11.5px] font-semibold tracking-[-0.01em] text-ink">
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
-      ) : initial ? initial : <User size={14} strokeWidth={1.8} />}
+      ) : initial ? initial : (
+        <svg viewBox="0 0 28 28" className="absolute inset-0 h-full w-full text-black/30" aria-hidden>
+          <circle cx="14" cy="11" r="4.6" fill="currentColor" />
+          <path d="M4.5 27c.9-5.4 4.8-8.6 9.5-8.6s8.6 3.2 9.5 8.6" fill="currentColor" />
+        </svg>
+      )}
     </span>
   );
 }

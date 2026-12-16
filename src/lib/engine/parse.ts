@@ -32,12 +32,15 @@ export function parseDate(text: string, today = new Date()): string | undefined 
   return iso(y, m, d);
 }
 
+const COMMON_WORDS = new Set(["me", "is", "it", "as", "an", "or", "up", "so", "no", "if", "we", "us", "my", "be", "do", "go", "he", "am", "pm", "of"]);
+
 export function parseFlightNumber(text: string): string | undefined {
   const m = text.match(/\b([a-z]{2}|[a-z]\d|\d[a-z])\s?(\d{1,4})\b/gi);
   if (!m) return undefined;
   for (const cand of m) {
     const clean = cand.replace(/\s+/g, "").toUpperCase();
     if (/^\d+H$/.test(clean) || /^(ON|IN|AT|TO|BY|OF)\d/.test(clean)) continue;
+    if (/^[a-z]{2}\s/.test(cand) && COMMON_WORDS.has(cand.slice(0, 2))) continue;
     if (/^[A-Z0-9]{2}\d{1,4}$/.test(clean)) return clean;
   }
   return undefined;

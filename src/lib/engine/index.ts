@@ -51,6 +51,7 @@ const SUB_RE = /\b(subscription|subscribed|renew|renewal|charged|charge|refund|m
 function classify(text: string): ClaimType | undefined {
   const flightNo = parseFlightNumber(text);
   if (FLIGHT_RE.test(text)) return "flight";
+  if (findMerchant(text)) return "subscription";
   if (flightNo && (parseRoute(text).from || parseDelayMinutes(text) || /cancel/i.test(text))) return "flight";
   if (findMerchant(text)) return "subscription";
   if (/\b(delayed|delay)\b/i.test(text) && !INVOICE_RE.test(text) && !ORDER_RE.test(text)) return "flight";
@@ -385,7 +386,7 @@ function handleInvoice(state: EngineState): Omit<EngineResponse, "state"> {
   const a = assessInvoice({ amount: Number(f.amount), currency, dueDate: f.dueDate, jurisdiction });
   const extra = a.total - a.principal;
   const c = card(state, "invoice", "eligible", {
-    title: `Recover ${usd(a.totalUsd)}`,
+    title: `Recover ${formatMoney(a.total, currency)}`,
     subtitle: `${f.client ? `${f.client} · ` : ""}${a.daysOverdue} days overdue${extra > 0 ? ` · includes ${formatMoney(Math.round(extra * 100) / 100, currency)} in late fees and interest` : ""}`,
     amountUsd: a.totalUsd,
     amountLocal: formatMoney(a.total, currency),
@@ -424,17 +425,18 @@ function handleSubscription(state: EngineState): Omit<EngineResponse, "state"> {
   delete f.awaitingMerchant;
   const cancelFirst = f.wantsCancel === "true" && !/after cancelling/.test(f.reason ?? "");
   const amountUsd = f.amount ? toUsd(Number(f.amount), f.currency || "USD") : null;
+  const amountLocal = f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : null;
   const odds = { high: "High", medium: "Medium", low: "Low" }[m.odds];
   const cat = categoryOf(m);
   const freelance = cat === "freelance";
   const c = card(state, "subscription", "eligible", {
     subtype: cat,
     title: freelance
-      ? amountUsd ? `Recover ${usd(amountUsd)} through ${m.name}` : `Get paid through ${m.name}`
-      : amountUsd ? `Get ${usd(amountUsd)} back from ${m.name}` : cancelFirst ? `Cancel ${m.name} and get a refund` : `Refund from ${m.name}`,
+      ? amountLocal ? `Recover ${amountLocal} through ${m.name}` : `Get paid through ${m.name}`
+      : amountLocal ? `Get ${amountLocal} back from ${m.name}` : cancelFirst ? `Cancel ${m.name} and get a refund` : `Refund from ${m.name}`,
     subtitle: `Chance of success: ${odds}`,
     amountUsd,
-    amountLocal: f.amount ? formatMoney(Number(f.amount), f.currency || "USD") : null,
+    amountLocal,
     legalBasis: m.policy,
     evidence: [
       { label: freelance ? "Platform" : cat === "order" ? "Store" : cat === "food" ? "Restaurant / app" : "Merchant", value: m.name },
@@ -694,7 +696,7 @@ export async function runEngine(req: EngineRequest): Promise<EngineResponse> {
     return { ...(await escalate(state, sel.reason)), state };
   }
   if (sel?.action === "mark_paid" && state.card?.status === "filed") {
-    const c = card(state, state.card.type, "paid", { ...state.card, title: state.card.amountUsd ? `Recovered ${usd(state.card.amountUsd)}` : "Recovered" });
+    const c = card(state, state.card.type, "paid", { ...state.card, title: state.card.amountUsd ? `Recovered ${state.card.type !== "flight" && state.card.amountLocal ? state.card.amountLocal : usd(state.card.amountUsd)}` : "Recovered" });
     return { reply: "Congrats, money recovered! Share your win so friends can get theirs back too.", card: c, state, suggestions: ["Start a new claim"] };
   }
   if ((state.card?.status === "filed" || state.card?.status === "paid") && !sel && !classify(text)) {
