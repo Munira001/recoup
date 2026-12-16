@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://getrecoup.vercel.app"><b>Live app</b></a> ·
-  <a href="https://getrecoup.vercel.app/demo/how-it-works.mp4">48-second demo</a> ·
+  <a href="https://getrecoup.vercel.app/demo/how-it-works.mp4">56-second demo</a> ·
   <a href="https://asi1.ai/ai/recoup">@recoup on ASI:One</a> ·
   <a href="https://getrecoup.vercel.app/tracker">Recovery tracker</a>
 </p>
