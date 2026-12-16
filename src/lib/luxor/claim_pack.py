@@ -1,4 +1,4 @@
-import json, sys
+import json, os, sys
 from datetime import datetime, timezone
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -10,6 +10,18 @@ from xml.sax.saxutils import escape
 card = json.load(open(sys.argv[1]))
 meta = json.load(open(sys.argv[2]))
 out = sys.argv[3]
+assets = os.path.dirname(os.path.abspath(sys.argv[1]))
+
+def svg(name, size):
+    try:
+        from svglib.svglib import svg2rlg
+        d = svg2rlg(os.path.join(assets, name))
+        k = size / max(d.width, d.height)
+        d.width, d.height = d.width * k, d.height * k
+        d.scale(k, k)
+        return d
+    except Exception:
+        return None
 
 INK = colors.HexColor("#0b0b0c")
 MUTED = colors.HexColor("#6b6b70")
@@ -49,9 +61,22 @@ def kv(rows):
 
 created = datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
 flow = []
-head = Table([[P("Recoup", "brand"), Paragraph(f"Claim {escape(card['claimId'])}<br/>{created}", S["small"])]], colWidths=[None, 60 * mm])
-head.setStyle(TableStyle([("ALIGN", (1, 0), (1, 0), "RIGHT"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
-flow += [head, rule(), P(card["title"], "title"), Spacer(1, 4), P(card.get("subtitle") or "", "sub"), Spacer(1, 12)]
+mark = svg("mark.svg", 15)
+brand = Table([[mark, P("Recoup", "brand")]], colWidths=[6 * mm, None]) if mark else P("Recoup", "brand")
+if mark:
+    brand.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+head = Table([[brand, Paragraph(f"Claim {escape(card['claimId'])}<br/>{created}", S["small"])]], colWidths=[None, 60 * mm])
+head.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (1, 0), (1, 0), "RIGHT"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+flow += [head, rule()]
+logo = svg("logo.svg", 13 * mm * 0.55) if os.path.exists(os.path.join(assets, "logo.svg")) else None
+if logo:
+    badge = Table([[logo]], colWidths=[13 * mm], rowHeights=[13 * mm])
+    badge.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("BOX", (0, 0), (-1, -1), 0.6, RULE), ("ROUNDEDCORNERS", [6, 6, 6, 6])]))
+    t = Table([[badge, [P(card["title"], "title"), Spacer(1, 3), P(card.get("subtitle") or "", "sub")]]], colWidths=[17 * mm, None])
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+    flow += [t, Spacer(1, 12)]
+else:
+    flow += [P(card["title"], "title"), Spacer(1, 4), P(card.get("subtitle") or "", "sub"), Spacer(1, 12)]
 
 summary = []
 if card.get("amountLocal"): summary.append(("Amount", card["amountLocal"]))

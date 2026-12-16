@@ -3,6 +3,15 @@ const TRACK_KEY = 'recoup.tracker.v1'
 const addDays = (date, days) => new Date(new Date(date).getTime() + days * 86400000).toISOString()
 const typeOf = card => card.type === 'flight' ? 'Flight' : card.type === 'invoice' || card.subtype === 'freelance' ? 'Invoice' : card.subtype === 'order' || card.subtype === 'food' ? 'Order' : 'Subscription'
 const statusOf = card => card.status === 'paid' ? 'Paid' : card.status === 'filed' ? (card.escalated ? 'Escalated' : 'Waiting') : 'Drafted'
+const SYMBOLS = [['CA$', 'CAD'], ['A$', 'AUD'], ['NZ$', 'NZD'], ['GH₵', 'GHS'], ['KSh', 'KES'], ['R$', 'BRL'], ['MX$', 'MXN'], ['S$', 'SGD'], ['€', 'EUR'], ['£', 'GBP'], ['$', 'USD'], ['₹', 'INR'], ['₦', 'NGN'], ['¥', 'JPY'], ['R', 'ZAR']]
+export function parseLocal(text) {
+  const t = String(text || '').trim()
+  const code = t.match(/^([\d,.]+)\s+([A-Z]{3})$/)
+  if (code) return { amount: Number(code[1].replaceAll(',', '')), currency: code[2] }
+  const hit = SYMBOLS.find(([sym]) => t.startsWith(sym))
+  const num = hit && Number(t.slice(hit[0].length).trim().replaceAll(',', ''))
+  return hit && num > 0 ? { amount: num, currency: hit[1] } : null
+}
 const isLive = s => s?.card?.claimId && !['not_eligible', 'needs_info'].includes(s.card.status)
 
 export function readStored() {
@@ -52,7 +61,7 @@ export function toTracker(stored, overlay) {
   const extras = Object.values(overlay).filter(c => c && !c.real)
   const real = stored.filter(isLive).map(({ card, createdAt, updatedAt }) => {
     const changed = updatedAt || createdAt || new Date().toISOString()
-    const base = { id: card.claimId, real: true, sourceStatus: card.status, type: typeOf(card), company: card.recipient || card.title, title: card.title, amount: Number(card.amountUsd || 0), currency: 'USD', date: String(createdAt || changed).slice(0, 10), createdAt, letter: card.letter || null }
+    const base = { id: card.claimId, real: true, sourceStatus: card.status, type: typeOf(card), company: String(card.recipient || card.title).replace(/\s+(customer relations|customer service|customer support|support|help ?desk)$/i, ''), title: card.title, ...(parseLocal(card.amountLocal) || { amount: Number(card.amountUsd || 0), currency: 'USD' }), usd: Number(card.amountUsd || 0), date: String(createdAt || changed).slice(0, 10), createdAt, letter: card.letter || null }
     const saved = overlay[card.claimId]
     if (saved && saved.sourceStatus === card.status) return { ...saved, ...base }
     const status = statusOf(card)
