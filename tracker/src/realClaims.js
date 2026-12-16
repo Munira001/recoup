@@ -1,7 +1,7 @@
 const REAL_KEY = 'recoup.claims.v1'
 const TRACK_KEY = 'recoup.tracker.v1'
 const addDays = (date, days) => new Date(new Date(date).getTime() + days * 86400000).toISOString()
-const typeOf = card => card.type === 'flight' ? 'Flight' : card.type === 'invoice' || card.subtype === 'freelance' ? 'Invoice' : card.subtype === 'order' || card.subtype === 'food' ? 'Order' : 'Subscription'
+const typeOf = card => card.type === 'flight' ? 'Flight' : card.type === 'invoice' || card.subtype === 'freelance' ? 'Invoice' : card.subtype === 'order' || card.subtype === 'food' ? 'Order' : card.subtype === 'accommodation' ? 'Hotel' : 'Subscription'
 const statusOf = card => card.status === 'paid' ? 'Paid' : card.status === 'filed' ? (card.escalated ? 'Escalated' : 'Waiting') : 'Drafted'
 const SYMBOLS = [['CA$', 'CAD'], ['A$', 'AUD'], ['NZ$', 'NZD'], ['GH₵', 'GHS'], ['KSh', 'KES'], ['R$', 'BRL'], ['MX$', 'MXN'], ['S$', 'SGD'], ['€', 'EUR'], ['£', 'GBP'], ['$', 'USD'], ['₹', 'INR'], ['₦', 'NGN'], ['¥', 'JPY'], ['R', 'ZAR']]
 export function parseLocal(text) {

@@ -47,7 +47,9 @@ INVOICE_RE = r"\b(invoices?|clients?|unpaid|overdue|owes? me|freelanc\w*|upwork|
 REFUND_RE = (
     r"\b(subscriptions?|subscribed|charged?|refunds?|renew\w*|trial|membership|orders?|ordered|deliver\w*|package|parcel|item|"
     r"netflix|spotify|adobe|amazon|jumia|ebay|etsy|temu|shein|uber eats|doordash|deliveroo|glovo|just eat|chowdeck|"
-    r"tinder|bumble|hinge|match|grindr|app store|google play|apple)\b"
+    r"tinder|bumble|hinge|match|grindr|app store|google play|apple|"
+    r"hotels?|hostels?|motels?|resorts?|accommodation|airbnb|vrbo|booking\.com|expedia|hotels\.com|agoda|trip\.com|marriott|hilton|"
+    r"reservation|overbooked|check-?in|security deposit)\b"
 )
 HELPER_TIMEOUT = 12
 FOLLOW_UP_DAYS = (14, 28)

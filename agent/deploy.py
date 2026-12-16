@@ -20,6 +20,7 @@ Recoup recovers money people are owed. Tell it what happened in one sentence and
 - **Subscription and dating-app refunds**: Netflix, Spotify, Adobe, Apple, Google Play, Disney+, Tinder, Bumble, Hinge, Grindr, Match and any other company, including "cancel and refund".
 - **Online shopping and marketplaces**: Amazon, eBay, Etsy, Jumia, Konga, Temu, AliExpress, SHEIN, Walmart, Takealot, Mercado Libre, Vinted. Items not delivered, damaged, wrong or refused returns.
 - **Restaurants and food delivery**: Uber Eats, DoorDash, Deliveroo, Glovo, Chowdeck, Bolt Food, Just Eat, Swiggy, Zomato, talabat. Missing or wrong items and overcharges.
+- **Hotels and accommodation**: Booking.com, Airbnb, Expedia, Hotels.com, Agoda, Vrbo, Trip.com, Marriott, Hilton and any hotel booked directly. Cancelled or overbooked bookings, refused refunds, rooms not as described, extra fees and unreturned deposits.
 - **Freelance platforms**: Upwork, Fiverr, Freelancer.com, PeoplePerHour, Toptal. Clients who won't release payment, with platform disputes and final demands.
 - **Languages**: write in English, French, Spanish or Portuguese and Recoup replies and drafts the letter in that language.
 
@@ -28,6 +29,7 @@ Recoup recovers money people are owed. Tell it what happened in one sentence and
 - "My BA flight from London to New York was cancelled yesterday"
 - "A client owes me $2,400 for an invoice that's 30 days overdue"
 - "Adobe charged me $59.99 after I cancelled"
+- "My Airbnb host cancelled my €420 stay the day before check-in"
 - "My Jumia order of ₦45,000 never arrived"
 - "My Upwork client hasn't released $600 for a finished milestone"
 - "Tinder charged me $29.99 after I cancelled"
@@ -48,7 +50,7 @@ Recoup is a coordinator that hands work to specialist agents on Agentverse:
 Free to check. No win, no fee.
 """
 
-KEYWORDS = "refund, flight delay compensation, EU261, UK261, APPR, Montreal Convention, cancelled flight, unpaid invoice, freelancer, debt collection, subscription refund, dating app refund, Tinder, online order refund, Amazon, Jumia, food delivery refund, Uber Eats, Upwork, Fiverr, freelance payment, chargeback, consumer rights, money back"
+KEYWORDS = "refund, flight delay compensation, EU261, UK261, APPR, Montreal Convention, cancelled flight, unpaid invoice, freelancer, debt collection, subscription refund, dating app refund, Tinder, online order refund, Amazon, Jumia, food delivery refund, hotel refund, Airbnb refund, Booking.com refund, overbooked hotel, accommodation refund, Uber Eats, Upwork, Fiverr, freelance payment, chargeback, consumer rights, money back"
 
 
 HELPER_PROFILES = {
@@ -146,7 +148,7 @@ def main() -> None:
         render("agent.py", {}),
         "Recoup",
         README + f"\n\nWeb app: {web}\n\nKeywords: {KEYWORDS}",
-        "Gets your money back: delayed-flight compensation worldwide (EU261, UK261, Canada, US, Montreal Convention), unpaid invoices, freelance payments, online orders, food delivery and subscription or dating-app refunds.",
+        "Gets your money back: delayed-flight compensation worldwide (EU261, UK261, Canada, US, Montreal Convention), unpaid invoices, freelance payments, hotel and Airbnb bookings, online orders, food delivery and subscription or dating-app refunds.",
     )
     print(json.dumps(addrs, indent=2))
 
