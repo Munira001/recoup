@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Paperclip, Plus } from "lucide-react";
+import { ArrowUp, Paperclip, Plus, User } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,7 +10,7 @@ import ClaimCardView from "@/components/ClaimCardView";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Logo, Mark } from "@/components/Nav";
 import { saveClaim } from "@/components/claimsStore";
-import { authHeaders } from "@/lib/supabaseBrowser";
+import { authHeaders, useSession } from "@/lib/supabaseBrowser";
 import type { ChatTurn, ClaimAction, ClaimCard, EngineResponse, EngineState } from "@/lib/engine/types";
 
 interface Msg {
@@ -135,14 +135,16 @@ export default function ChatClient() {
     <div className="flex h-dvh flex-col bg-white">
       <header className="flex h-16 shrink-0 items-center justify-between px-5">
         <Logo />
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-3 text-sm whitespace-nowrap sm:gap-4">
           <Link href="/dashboard" className="text-black/60 hover:text-black">My claims</Link>
           <AccountLink className="text-black/60 hover:text-black" />
           <button
             onClick={() => { setMsgs([]); setState(undefined); setSuggestions(STARTERS); }}
-            className="rounded-full bg-black/[0.05] px-3.5 py-1.5 text-black/70 hover:bg-black/[0.09]"
+            aria-label="New claim"
+            className="grid h-8 w-8 place-items-center rounded-full bg-black/[0.05] text-black/70 hover:bg-black/[0.09] sm:flex sm:h-auto sm:w-auto sm:px-3.5 sm:py-1.5"
           >
-            New claim
+            <Plus size={15} className="sm:hidden" />
+            <span className="hidden sm:inline">New claim</span>
           </button>
           <ThemeToggle />
         </div>
@@ -160,19 +162,28 @@ export default function ChatClient() {
           <div className="space-y-5">
             {msgs.map((m, i) =>
               m.role === "user" ? (
-                <div key={i} className="animate-rise ml-auto w-fit max-w-[85%] rounded-[22px] bg-[#f2f3f1] px-4 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-black/90">{m.text}</div>
+                <div key={i} className="animate-rise flex items-end justify-end gap-2.5">
+                  <div className="w-fit max-w-[80%] rounded-[22px] bg-[#f2f3f1] px-4 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-black/90">{m.text}</div>
+                  <UserAvatar />
+                </div>
               ) : (
-                <div key={i} className={`animate-rise flex gap-3 ${m.card && i === latestFor.get(m.card.claimId) && i !== firstFor.get(m.card.claimId) ? "flex-col-reverse" : "flex-col"}`}>
-                  <p className="max-w-[90%] text-[15px] leading-relaxed text-black/80">{m.text}</p>
-                  {m.card && i === latestFor.get(m.card.claimId) && <ClaimCardView card={m.card} onAction={i === lastCardIdx ? onAction : undefined} />}
+                <div key={i} className="animate-rise flex gap-2.5">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-black/[0.08] bg-white"><Mark size={13} /></span>
+                  <div className={`flex min-w-0 flex-1 gap-3 ${m.card && i === latestFor.get(m.card.claimId) && i !== firstFor.get(m.card.claimId) ? "flex-col-reverse" : "flex-col"}`}>
+                    <p className="max-w-[92%] text-[15px] leading-relaxed text-black/80">{m.text}</p>
+                    {m.card && i === latestFor.get(m.card.claimId) && <ClaimCardView card={m.card} onAction={i === lastCardIdx ? onAction : undefined} />}
+                  </div>
                 </div>
               ),
             )}
             {busy && (
+              <div className="flex items-center gap-2.5">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-black/[0.08] bg-white"><Mark size={13} /></span>
               <div className="flex w-fit gap-1 rounded-3xl bg-[#f2f3f1] px-4 py-3.5">
                 <span className="dot h-1.5 w-1.5 rounded-full bg-black/50" />
                 <span className="dot h-1.5 w-1.5 rounded-full bg-black/50" />
                 <span className="dot h-1.5 w-1.5 rounded-full bg-black/50" />
+              </div>
               </div>
             )}
           </div>
@@ -223,5 +234,20 @@ export default function ChatClient() {
         </div>
       </div>
     </div>
+  );
+}
+
+function UserAvatar() {
+  const { session } = useSession();
+  const meta = session?.user.user_metadata ?? {};
+  const photo: string | undefined = meta.avatar_url ?? meta.picture;
+  const initial = (meta.full_name ?? meta.name ?? session?.user.email ?? "").trim().charAt(0).toUpperCase();
+  return (
+    <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[12px] font-semibold text-white">
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+      ) : initial ? initial : <User size={14} strokeWidth={1.8} />}
+    </span>
   );
 }
