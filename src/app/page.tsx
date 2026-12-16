@@ -5,7 +5,6 @@ import { ASI_ONE_URL, Mark, MENU_LINKS } from "@/components/brand";
 import Nav from "@/components/Nav";
 import BrandLogo from "@/components/BrandLogo";
 import PhoneDemo from "@/components/PhoneDemo";
-import HowItWorksStory from "@/components/HowItWorksStory";
 import StatsStrip from "@/components/StatsStrip";
 import SeasonalTree from "@/components/SeasonalTree";
 
@@ -66,9 +65,8 @@ export default function Home() {
         <section id="how-it-works" className="mx-auto max-w-[960px] scroll-mt-20 px-6 pt-20">
           <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">How it works</h2>
           <p className="mx-auto mt-2 max-w-[520px] text-center text-[15px] text-black/50">One real claim, from a late flight to money in the bank.</p>
-          <HowItWorksStory />
-          <div className="mx-auto mt-20 max-w-[880px]">
-            <p className="text-center text-[13px] font-medium text-black/45">Watch it in action · 48 seconds</p>
+          <div className="mx-auto mt-10 max-w-[880px]">
+            <p className="text-center text-[13px] font-medium text-black/45">Watch it in action · 56 seconds</p>
             <div className="mt-3 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.25)]">
               <video
                 src="/demo/how-it-works.mp4"
