@@ -18,6 +18,12 @@ const FAQ: [string, string][] = [
   ["What do you do with my data?", "Only what the claim needs: flight number, invoice details or the charge. Nothing is sold or shared. Claims stay on your device, or in your account if you sign in."],
 ];
 
+const BUILT_WITH = [
+  ["Fetch.ai", "https://fetch.ai", "/brands/fetchai.svg", "h-[15px]"],
+  ["Shelled", "https://shelled.ai", "/brands/shelled.png", "h-[18px]"],
+  ["Luxor", "https://luxor.ai", "/brands/luxor.svg", "h-[17px]"],
+] as const;
+
 export default function Home() {
   return (
     <div className="min-h-screen overflow-x-clip">
@@ -41,6 +47,18 @@ export default function Home() {
           </div>
           <div className="flex justify-center">
             <PhoneDemo />
+          </div>
+        </section>
+
+        <section aria-label="Built with" className="mx-auto max-w-[880px] px-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 border-y border-black/[0.06] py-5">
+            <span className="text-[12px] text-black/40">Built with</span>
+            {BUILT_WITH.map(([name, href, src, size]) => (
+              <a key={name} href={href} target="_blank" rel="noreferrer" aria-label={name} className="flex items-center gap-1.5 opacity-50 transition hover:opacity-100">
+                <img src={src} alt={`${name} logo`} draggable={false} className={`w-auto brightness-0 dark:invert ${size}`} />
+                {name === "Shelled" && <span className="text-[15px] font-semibold tracking-[-0.02em] text-black">Shelled</span>}
+              </a>
+            ))}
           </div>
         </section>
 
