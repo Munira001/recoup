@@ -288,6 +288,12 @@ async def _finish(ctx: Context, sender: str, text: str, session: dict, data: dic
     if data.get("suggestions") and not data.get("card"):
         reply += "\n\nFor example: " + " · ".join(f"“{s}”" for s in data["suggestions"][:3])
     card = data.get("card") or {}
+    if card.get("letter") and card.get("status") == "drafted" and before != "drafted":
+        letter = card["letter"] if len(card["letter"]) <= MAX_LETTER_CHARS else card["letter"][:MAX_LETTER_CHARS] + "…"
+        where = next((e["value"] for e in card.get("evidence", []) if e.get("label") == "Where to send"), None)
+        reply += f"\n\n---\n\n{letter}\n\n---"
+        if where:
+            reply += f"\n\n**Send it here:** {where}"
     if helper:
         reply += f"\n\n_Handled by Recoup's {helper} agent._"
     if card.get("status") == "filed" and before != "filed":
