@@ -5,6 +5,7 @@ import { ASI_ONE_URL, Mark, MENU_LINKS } from "@/components/brand";
 import Nav from "@/components/Nav";
 import BrandLogo from "@/components/BrandLogo";
 import PhoneDemo from "@/components/PhoneDemo";
+import HowItWorksStory from "@/components/HowItWorksStory";
 import StatsStrip from "@/components/StatsStrip";
 import SeasonalTree from "@/components/SeasonalTree";
 
@@ -62,33 +63,23 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="how-it-works" className="mx-auto max-w-[880px] scroll-mt-20 px-6 pt-16">
-          <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">See how it works</h2>
-          <p className="mx-auto mt-2 max-w-[520px] text-center text-[15px] text-black/50">The real app, from one sentence to a filed claim.</p>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.25)]">
-            <video
-              src="/demo/how-it-works.mp4"
-              poster="/demo/how-it-works-poster.webp"
-              controls
-              playsInline
-              preload="metadata"
-              className="block aspect-[8/5] w-full bg-white"
-            />
+        <section id="how-it-works" className="mx-auto max-w-[960px] scroll-mt-20 px-6 pt-20">
+          <h2 className="text-center text-[28px] font-semibold tracking-[-0.03em] text-ink">How it works</h2>
+          <p className="mx-auto mt-2 max-w-[520px] text-center text-[15px] text-black/50">One real claim, from a late flight to money in the bank.</p>
+          <HowItWorksStory />
+          <div className="mx-auto mt-20 max-w-[880px]">
+            <p className="text-center text-[13px] font-medium text-black/45">Watch it in action · 48 seconds</p>
+            <div className="mt-3 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.25)]">
+              <video
+                src="/demo/how-it-works.mp4"
+                poster="/demo/how-it-works-poster.webp"
+                controls
+                playsInline
+                preload="metadata"
+                className="block aspect-[8/5] w-full bg-white"
+              />
+            </div>
           </div>
-          <ol className="mt-6 grid gap-3 text-[14px] leading-snug text-black/70 sm:grid-cols-2 md:grid-cols-4">
-            {[
-              ["Tell it", "Describe what happened in your own words."],
-              ["It checks", "Live flight data, your invoice or the merchant's policy, plus the law that applies."],
-              ["It writes", "A claim letter citing the exact law, ready to send."],
-              ["It follows up", "Reminders, then the regulator, chargeback or court step until you're paid."],
-            ].map(([t, d], i) => (
-              <li key={t} className="rounded-xl border border-black/[0.06] bg-white p-4">
-                <span className="text-[12px] font-semibold text-emerald">{i + 1}</span>
-                <p className="mt-1 font-medium text-ink">{t}</p>
-                <p className="mt-1 text-black/55">{d}</p>
-              </li>
-            ))}
-          </ol>
         </section>
 
         <section id="introducing" className="mx-auto max-w-[960px] scroll-mt-20 px-6 pt-24">
