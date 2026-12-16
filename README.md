@@ -34,16 +34,8 @@ You describe what happened in one sentence, in English, French, Spanish or Portu
 4. **Builds a claim pack PDF** you can email or attach to the company's form.
 5. **Follows up.** It reminds you after 14 days, escalates to the regulator when needed, and tracks the claim until it's paid.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/readme/claim.jpg" alt="Claim card for a delayed Ryanair flight"></td>
-    <td width="50%"><img src="docs/readme/tracker.jpg" alt="Recovery tracker"></td>
-  </tr>
-  <tr>
-    <td><sub>A real claim check: Ryanair FR1234, 4 hours late, €250 under EU261.</sub></td>
-    <td><sub>The same claim in the recovery tracker, from Drafted to Paid.</sub></td>
-  </tr>
-</table>
+<p align="center"><img src="docs/readme/journey.jpg" alt="One real Ryanair claim in Recoup: the check, the letter, the follow-up and the tracker" width="100%"></p>
+<p align="center"><sub>One real claim, Ryanair FR1234 4 hours late: €250 under EU261, the letter, the follow-up, and paid in the tracker.</sub></p>
 
 ### What it covers
 
